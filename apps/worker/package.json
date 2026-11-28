@@ -7,7 +7,7 @@
     "build": "tsc",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
-    "test": "tsx --test src/__tests__/*.test.ts"
+    "test": "node ../../scripts/test.mjs worker"
   },
   "dependencies": {
     "@proofscale/db": "*",

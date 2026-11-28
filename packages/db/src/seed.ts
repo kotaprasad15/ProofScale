@@ -1,10 +1,11 @@
 import { db, sqliteDb } from "./client.js";
 import { runMigrations } from "./migrate.js";
 import { users, organizations, organizationMembers, projects, projectMembers, targets, testPlans } from "./schema/index.js";
-import { PresetDefinitions, PasswordService } from "@proofscale/shared";
+import { PresetDefinitions, PasswordService, isDemoModeEnabled } from "@proofscale/shared";
 import { or, eq } from "drizzle-orm";
 
 async function seed() {
+  if (!isDemoModeEnabled()) throw new Error('Demo seeding requires DEMO_MODE=true and a non-production environment.');
   console.log("🌱 Initializing schema & Seeding ProofScale local database with RBAC fixture data...");
 
   // 1. Ensure all tables exist

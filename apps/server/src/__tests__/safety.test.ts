@@ -8,7 +8,7 @@ import {
   KillSwitch
 } from "@proofscale/shared";
 import { appRouter } from "../routers/index.js";
-import { createContext } from "../context.js";
+import { createFixtureContext as createContext } from "./helpers/auth.js";
 
 describe("Phase 2: Target Safety & SSRF Pipeline", () => {
   const mockReq = {

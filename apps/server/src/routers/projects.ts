@@ -1,6 +1,6 @@
-import { router, tenantProcedure } from "../trpc.js";
+import { router, tenantProcedure, requireOrgPermission } from "../trpc.js";
 import { CreateProjectSchema, UpdateProjectSchema } from "@proofscale/shared";
-import { projects } from "@proofscale/db";
+import { projects, projectMembers } from "@proofscale/db";
 import { eq, and } from "drizzle-orm";
 import crypto from "node:crypto";
 import { TRPCError } from "@trpc/server";
@@ -11,7 +11,13 @@ export const projectsRouter = router({
     return ctx.db
       .select()
       .from(projects)
-      .where(eq(projects.organizationId, ctx.organizationId));
+      .where(eq(projects.organizationId, ctx.organizationId))
+      .then(async rows => {
+        if (['owner', 'admin'].includes(ctx.orgRole)) return rows;
+        const memberships = await ctx.db.select().from(projectMembers).where(and(eq(projectMembers.userId, ctx.user.id), eq(projectMembers.status, 'active')));
+        const allowed = new Set(memberships.map(member => member.projectId));
+        return rows.filter(project => allowed.has(project.id));
+      });
   }),
 
   getById: tenantProcedure
@@ -29,7 +35,7 @@ export const projectsRouter = router({
       return proj;
     }),
 
-  create: tenantProcedure
+  create: requireOrgPermission('createProject')
     .input(CreateProjectSchema)
     .mutation(async ({ ctx, input }) => {
       const projectId = `proj_${crypto.randomUUID().slice(0, 8)}`;
@@ -44,6 +50,8 @@ export const projectsRouter = router({
           environment: input.environment
         })
         .returning();
+
+      await ctx.db.insert(projectMembers).values({ id: `pmem_${crypto.randomUUID()}`, projectId, userId: ctx.user.id, role: 'owner', status: 'active' });
 
       return newProj;
     })

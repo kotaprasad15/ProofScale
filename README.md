@@ -104,10 +104,12 @@ npm install
 ```
 
 ### 2. Database Initialization
-Tables and seed data are automatically initialized on startup, or you can run:
+Tables are initialized on startup. Start with your own account, or opt into local demo fixtures by setting `DATABASE_URL=sqlite` and `DEMO_MODE=true` in your local `.env`, then run:
 ```bash
 npm run db:seed
 ```
+
+To display local demo sign-in buttons, also set `VITE_DEMO_MODE=true`. Demo identities and seeding are disabled in production. See [the security configuration](./SECURITY.md) and [.env.example](./.env.example) before deploying.
 
 ### 3. Run Development Services
 Run the full monorepo stack:
@@ -224,12 +226,9 @@ npm test
 npm run build
 ```
 
-> **Tip:** suites run against whatever `DATABASE_URL` points to (the shared
-> Supabase Postgres by convention). To run the full stack offline against
-> local SQLite instead, unset `DATABASE_URL` and point `SQLITE_PATH` at a
-> seeded file:
-> `DATABASE_URL= SQLITE_PATH=/tmp/proofscale.sqlite npx tsx packages/db/src/seed.ts`
-> then run suites with the same env (per file, sequentially).
+`npm test` runs shared, server, and worker suites against a fresh temporary SQLite database for each file. The runner overrides database and email settings, so tests cannot use a configured production database or send recovery emails. Workspace test commands use the same isolated runner. To run selected suites, use `npm test -- securityRegression.test.ts schedules.test.ts`.
+
+Run `npm run typecheck` for frontend TypeScript validation. CI runs the full build, type check, and isolated tests.
 
 ---
 

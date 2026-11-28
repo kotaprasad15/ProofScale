@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { test, describe } from "node:test";
 import { appRouter } from "../routers/index.js";
-import { createContext } from "../context.js";
+import { createFixtureContext as createContext } from "./helpers/auth.js";
 import { db } from "@proofscale/db";
 
 describe("ProofScale Control Plane API Routers", () => {

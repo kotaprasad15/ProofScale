@@ -71,7 +71,7 @@ export const policiesRouter = router({
         .insert(readinessPolicies)
         .values({
           id: policyId,
-          organizationId: ctx.user.lastWorkspaceId || "", // from auth ctx
+          organizationId: ctx.organizationId,
           projectId: input.projectId,
           testPlanId: input.testPlanId,
           version: nextVersion,

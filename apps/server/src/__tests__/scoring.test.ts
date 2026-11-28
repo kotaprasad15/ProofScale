@@ -8,7 +8,7 @@ import {
   compareTestRuns
 } from "@proofscale/shared";
 import { appRouter } from "../routers/index.js";
-import { createContext } from "../context.js";
+import { createFixtureContext as createContext } from "./helpers/auth.js";
 import { db, testRuns } from "@proofscale/db";
 
 describe("Phase 4: Deterministic Scoring & Report Engine", () => {

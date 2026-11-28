@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { test, describe, beforeEach } from "node:test";
 import { appRouter } from "../routers/index.js";
-import { createContext } from "../context.js";
+import { createFixtureContext as createContext } from "./helpers/auth.js";
 import { db, notifications, notificationPreferences, pushSubscriptions } from "@proofscale/db";
 import { eq, and } from "drizzle-orm";
 import { PresenceService } from "../services/presence/PresenceService.js";

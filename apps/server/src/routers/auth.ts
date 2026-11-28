@@ -8,7 +8,9 @@ import {
   PasswordService,
   SessionSecurity,
   PasswordResetService,
-  SecurityLogger
+  SecurityLogger,
+  isDemoModeEnabled,
+  evaluatePermissions
 } from "@proofscale/shared";
 import {
   users,
@@ -22,11 +24,13 @@ import {
   sessions,
   passwordResetTokens
 } from "@proofscale/db";
-import { eq, and, gt, isNull } from "drizzle-orm";
+import { eq, and, gt, isNull, or } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { EmailService } from "../services/emailService.js";
 import crypto from "node:crypto";
 import { z } from "zod";
+import { allowPasswordReset, consumeAuthRateLimit } from '../services/authRateLimiter.js';
+import { authorizeProject } from '../services/resourceAuthorization.js';
 
 
 export const authRouter = router({
@@ -47,7 +51,7 @@ export const authRouter = router({
       );
 
     // 2. Fetch accessible projects across organizations
-    const userProjects = await ctx.db
+    const userProjects = ctx.orgRole && ctx.organizationId ? await ctx.db
       .select({
         project: projects,
         memberRole: projectMembers.role
@@ -57,17 +61,22 @@ export const authRouter = router({
         projectMembers,
         and(
           eq(projectMembers.projectId, projects.id),
-          eq(projectMembers.userId, ctx.user.id)
+          eq(projectMembers.userId, ctx.user.id),
+          eq(projectMembers.status, 'active')
         )
-      );
+      ).where(and(eq(projects.organizationId, ctx.organizationId || ''),
+        ['owner', 'admin'].includes(ctx.orgRole || '') ? undefined : eq(projectMembers.userId, ctx.user.id))) : [];
+
+    const activeProject = userProjects.find(p => p.project.id === ctx.projectId) || userProjects[0];
+    const activeProjectRole = activeProject?.memberRole || null;
 
     return {
       user: ctx.user,
       activeOrganizationId: ctx.organizationId,
-      activeProjectId: ctx.projectId,
+      activeProjectId: activeProject?.project.id || null,
       orgRole: ctx.orgRole,
-      projectRole: ctx.projectRole,
-      permissions: ctx.permissions,
+      projectRole: activeProjectRole,
+      permissions: evaluatePermissions(ctx.orgRole, activeProjectRole),
       organizations: orgMemberships.map(m => ({
         id: m.organization.id,
         name: m.organization.name,
@@ -276,11 +285,19 @@ export const authRouter = router({
   requestTesterAccess: protectedProcedure
     .input(RequestTesterAccessSchema)
     .mutation(async ({ ctx, input }) => {
+      const [requestedProject] = input.projectId ? await ctx.db.select().from(projects).where(eq(projects.id, input.projectId)) : [];
+      const organizationId = input.organizationId || requestedProject?.organizationId;
+      if (!organizationId) throw new TRPCError({ code: 'BAD_REQUEST', message: 'An organization or project is required.' });
+      const [organization] = await ctx.db.select().from(organizations).where(eq(organizations.id, organizationId));
+      if (!organization) throw new TRPCError({ code: 'NOT_FOUND', message: 'Organization not found.' });
+      if (input.projectId) {
+        if (!requestedProject || requestedProject.organizationId !== organizationId) throw new TRPCError({ code: 'FORBIDDEN', message: 'Project does not belong to this organization.' });
+      }
       const requestId = `req_${crypto.randomUUID().slice(0, 8)}`;
 
       await ctx.db.insert(accessRequests).values({
         id: requestId,
-        organizationId: input.organizationId,
+        organizationId,
         projectId: input.projectId,
         userId: ctx.user.id,
         userEmail: ctx.user.email,
@@ -294,6 +311,10 @@ export const authRouter = router({
   selectWorkspace: protectedProcedure
     .input(SelectWorkspaceSchema)
     .mutation(async ({ ctx, input }) => {
+      const [membership] = await ctx.db.select().from(organizationMembers).where(and(
+        eq(organizationMembers.organizationId, input.organizationId), eq(organizationMembers.userId, ctx.user.id), eq(organizationMembers.status, 'active')));
+      if (!membership) throw new TRPCError({ code: 'FORBIDDEN', message: 'Workspace membership required.' });
+      if (input.projectId) await authorizeProject({ ...ctx, organizationId: input.organizationId, orgRole: membership.role }, input.projectId);
       await ctx.db
         .update(users)
         .set({
@@ -458,10 +479,14 @@ export const authRouter = router({
     .mutation(async ({ ctx, input }) => {
       const email = input.email.trim().toLowerCase();
       const ip = ctx.req?.ip || "unknown_ip";
-      const isDemoAccount = email === "lead@acme.dev" || email === "qa.tester@acme.dev";
+      const isDemoAccount = isDemoModeEnabled() && (email === "lead@acme.dev" || email === "qa.tester@acme.dev");
 
       // 1. Fetch user by email
       let [user] = await ctx.db.select().from(users).where(eq(users.email, email));
+      if (process.env.NODE_ENV === 'production' && user && ['usr_admin_01', 'usr_tester_01'].includes(user.id)) {
+        await PasswordService.runDummyVerification();
+        throw new TRPCError({ code: 'UNAUTHORIZED', message: PasswordResetService.GENERIC_AUTH_ERROR });
+      }
 
       // Self-heal demo account if missing or without password hash
       if (isDemoAccount) {
@@ -725,12 +750,14 @@ export const authRouter = router({
       const email = input.email.trim().toLowerCase();
       const ip = ctx.req?.ip || "unknown_ip";
 
+      const allowed = await allowPasswordReset(ip, email);
+      // Do the same cryptographic work before looking up either identifier.
+      await PasswordService.runDummyVerification();
+      if (!allowed) return { success: true, message: PasswordResetService.GENERIC_RESET_RESPONSE };
       const [user] = await ctx.db.select().from(users).where(eq(users.email, email));
-      let generatedRawToken: string | null = null;
 
       if (user) {
         const { rawToken, tokenHash, expiresAt } = PasswordResetService.generateResetToken();
-        generatedRawToken = rawToken;
 
         await ctx.db.insert(passwordResetTokens).values({
           id: `rst_${crypto.randomUUID().slice(0, 8)}`,
@@ -741,6 +768,15 @@ export const authRouter = router({
           createdAt: new Date()
         });
 
+        // Delivery runs outside the response path so provider latency does not reveal account existence.
+        void EmailService.sendPasswordResetToken(user.email, rawToken).catch(async () => {
+          // Invalidate an undelivered link, keep account existence private, and never log tokens/provider bodies.
+          await ctx.db.update(passwordResetTokens).set({ usedAt: new Date() }).where(eq(passwordResetTokens.tokenHash, tokenHash));
+          SecurityLogger.log({ eventType: 'auth.password_reset_requested', message: 'Password recovery email delivery unavailable.' });
+        }).catch(() => {
+          SecurityLogger.log({ eventType: 'auth.password_reset_requested', message: 'Password recovery delivery cleanup unavailable.' });
+        });
+
         SecurityLogger.log({
           eventType: "auth.password_reset_requested",
           userId: user.id,
@@ -749,7 +785,6 @@ export const authRouter = router({
         });
       } else {
         // Run dummy cryptographic work to ensure uniform execution timing (#5)
-        await PasswordService.runDummyVerification();
         SecurityLogger.log({
           eventType: "auth.password_reset_requested",
           ipAddress: ip,
@@ -758,7 +793,7 @@ export const authRouter = router({
       }
 
       // Always return generic response to prevent user enumeration (#5)
-      return { success: true, message: PasswordResetService.GENERIC_RESET_RESPONSE, mockToken: generatedRawToken };
+      return { success: true, message: PasswordResetService.GENERIC_RESET_RESPONSE };
     }),
 
   /**
@@ -767,11 +802,14 @@ export const authRouter = router({
   completePasswordReset: publicProcedure
     .input(
       z.object({
-        token: z.string().min(16),
+        token: z.string().min(16).max(128),
         newPassword: z.string().min(10)
       })
     )
     .mutation(async ({ ctx, input }) => {
+      if (!await consumeAuthRateLimit('reset-complete-ip', ctx.req?.ip || 'unknown_ip', 20)) {
+        throw new TRPCError({ code: 'TOO_MANY_REQUESTS', message: 'Please try again later.' });
+      }
       const tokenHash = PasswordResetService.hashRawToken(input.token);
       const now = new Date();
 
@@ -799,13 +837,18 @@ export const authRouter = router({
         throw new TRPCError({ code: "BAD_REQUEST", message: complexity.reason || "Invalid password complexity." });
       }
 
-      // Mark token consumed immediately (single-use #4)
-      await ctx.db
+      const newHash = await PasswordService.hashPassword(input.newPassword);
+      // The conditional write prevents two simultaneous redemptions from winning.
+      const consumed = await ctx.db
         .update(passwordResetTokens)
         .set({ usedAt: now })
-        .where(eq(passwordResetTokens.id, tokenRecord.id));
+        .where(and(eq(passwordResetTokens.id, tokenRecord.id), isNull(passwordResetTokens.usedAt), gt(passwordResetTokens.expiresAt, now)))
+        .returning({ id: passwordResetTokens.id });
+      if (!consumed.length) throw new TRPCError({ code: 'BAD_REQUEST', message: 'This password reset link is invalid or has expired.' });
 
-      const newHash = await PasswordService.hashPassword(input.newPassword);
+      // Revoke sessions before changing the password, so partial failures fail closed.
+      await ctx.db.update(sessions).set({ revokedAt: now }).where(and(eq(sessions.userId, tokenRecord.userId), isNull(sessions.revokedAt)));
+      await ctx.db.update(passwordResetTokens).set({ usedAt: now }).where(and(eq(passwordResetTokens.userId, tokenRecord.userId), isNull(passwordResetTokens.usedAt)));
 
       // Update password and safely reset lockout state (#17)
       await ctx.db

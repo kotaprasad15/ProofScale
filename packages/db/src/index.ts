@@ -11,6 +11,7 @@ export * from "./repositories/index.js";
 
 // Export tables dynamically based on dialect
 export const users = (isPostgres ? pgSchema.users : sqliteSchema.users) as typeof sqliteSchema.users;
+export const authRateLimits = (isPostgres ? pgSchema.authRateLimits : sqliteSchema.authRateLimits) as typeof sqliteSchema.authRateLimits;
 export const organizations = (isPostgres ? pgSchema.organizations : sqliteSchema.organizations) as typeof sqliteSchema.organizations;
 export const organizationMembers = (isPostgres ? pgSchema.organizationMembers : sqliteSchema.organizationMembers) as typeof sqliteSchema.organizationMembers;
 export const projects = (isPostgres ? pgSchema.projects : sqliteSchema.projects) as typeof sqliteSchema.projects;

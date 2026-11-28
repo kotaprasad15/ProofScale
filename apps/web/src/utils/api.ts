@@ -1,4 +1,5 @@
 import { TestPlan, TestRun, TestRunResult, RunProgress } from "@proofscale/shared";
+import { authenticatedFetch } from './session';
 
 /**
  * REST client for the server-side test execution endpoints.
@@ -6,15 +7,7 @@ import { TestPlan, TestRun, TestRunResult, RunProgress } from "@proofscale/share
  */
 
 function authHeaders(): Record<string, string> {
-  const saved = localStorage.getItem("ps_session_user");
-  const user = saved ? JSON.parse(saved) : null;
-  if (!user) return {};
-  return {
-    "Content-Type": "application/json",
-    "x-user-id": user.id,
-    "x-user-email": user.email || "",
-    ...(user.organizationId ? { "x-organization-id": user.organizationId } : {})
-  };
+  return { 'Content-Type': 'application/json' };
 }
 
 async function handle<T>(res: Response): Promise<T> {
@@ -43,14 +36,14 @@ const base = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL.repl
 export const testExecApi = {
   // ---- Test plans ----
   async listPlans(projectId: string) {
-    const res = await fetch(`${base}/api/projects/${encodeURIComponent(projectId)}/test-plans`, {
+    const res = await authenticatedFetch(`${base}/api/projects/${encodeURIComponent(projectId)}/test-plans`, {
       headers: authHeaders()
     });
     return handle<{ plans: TestPlan[] }>(res);
   },
 
   async createPlan(payload: Omit<TestPlan, "id" | "status" | "createdBy" | "createdAt" | "updatedAt"> & { projectId: string }) {
-    const res = await fetch(`${base}/api/test-plans`, {
+    const res = await authenticatedFetch(`${base}/api/test-plans`, {
       method: "POST",
       headers: authHeaders(),
       body: JSON.stringify(payload)
@@ -59,14 +52,14 @@ export const testExecApi = {
   },
 
   async getPlan(planId: string) {
-    const res = await fetch(`${base}/api/test-plans/${encodeURIComponent(planId)}`, {
+    const res = await authenticatedFetch(`${base}/api/test-plans/${encodeURIComponent(planId)}`, {
       headers: authHeaders()
     });
     return handle<{ plan: TestPlan }>(res);
   },
 
   async updatePlan(planId: string, payload: Record<string, unknown>) {
-    const res = await fetch(`${base}/api/test-plans/${encodeURIComponent(planId)}`, {
+    const res = await authenticatedFetch(`${base}/api/test-plans/${encodeURIComponent(planId)}`, {
       method: "PUT",
       headers: authHeaders(),
       body: JSON.stringify(payload)
@@ -75,7 +68,7 @@ export const testExecApi = {
   },
 
   async approvePlan(planId: string) {
-    const res = await fetch(`${base}/api/test-plans/${encodeURIComponent(planId)}/approve`, {
+    const res = await authenticatedFetch(`${base}/api/test-plans/${encodeURIComponent(planId)}/approve`, {
       method: "POST",
       headers: authHeaders()
     });
@@ -84,7 +77,7 @@ export const testExecApi = {
 
   // ---- Test runs ----
   async startRun(testPlanId: string, confirmProduction = false) {
-    const res = await fetch(`${base}/api/test-runs`, {
+    const res = await authenticatedFetch(`${base}/api/test-runs`, {
       method: "POST",
       headers: authHeaders(),
       body: JSON.stringify({ testPlanId, confirmProduction })
@@ -99,14 +92,14 @@ export const testExecApi = {
     envelope?: TestPlan | null;
     result?: TestRunResult;
   }> {
-    const res = await fetch(`${base}/api/test-runs/${encodeURIComponent(runId)}`, {
+    const res = await authenticatedFetch(`${base}/api/test-runs/${encodeURIComponent(runId)}`, {
       headers: authHeaders()
     });
     return handle(res);
   },
 
   async cancelRun(runId: string, reason = "Cancelled by user via dashboard") {
-    const res = await fetch(`${base}/api/test-runs/${encodeURIComponent(runId)}/cancel`, {
+    const res = await authenticatedFetch(`${base}/api/test-runs/${encodeURIComponent(runId)}/cancel`, {
       method: "POST",
       headers: authHeaders(),
       body: JSON.stringify({ reason })
@@ -115,7 +108,7 @@ export const testExecApi = {
   },
 
   async listRuns(projectId: string): Promise<{ runs: TestRun[] }> {
-    const res = await fetch(`${base}/api/projects/${encodeURIComponent(projectId)}/test-runs`, {
+    const res = await authenticatedFetch(`${base}/api/projects/${encodeURIComponent(projectId)}/test-runs`, {
       headers: authHeaders()
     });
     return handle(res);

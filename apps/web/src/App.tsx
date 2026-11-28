@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { trpc } from "./utils/trpc";
+import { sessionHeaders, mutationHeaders, savedUser, hasSessionCredentials, clearSessionCredentials } from './utils/session';
 import { Layout } from "./components/Layout";
 import { HomeView } from "./components/HomeView";
 import { LoginView } from "./components/LoginView";
@@ -114,8 +115,10 @@ function MainApp({
   };
 
   const handleSelectOrg = async (orgId: string) => {
-    setSelectedOrgId(orgId);
     await selectWorkspaceMutation.mutateAsync({ organizationId: orgId });
+    const profile = savedUser();
+    if (profile) localStorage.setItem('ps_session_user', JSON.stringify({ ...profile, organizationId: orgId }));
+    setSelectedOrgId(orgId);
     meQuery.refetch();
     projectsQuery.refetch();
   };
@@ -276,7 +279,7 @@ function MainApp({
             <NotificationRulesView organizationId={selectedOrgId || authData?.activeOrganizationId} />
           </div>
 
-          <KillSwitchView />
+          {authData?.user?.role === 'admin' && <KillSwitchView />}
         </div>
       )}
     </Layout>
@@ -285,8 +288,7 @@ function MainApp({
 
 export function App() {
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(() => {
-    const saved = localStorage.getItem("ps_session_user");
-    return saved ? JSON.parse(saved) : null;
+    return hasSessionCredentials() ? savedUser() : null;
   });
 
   const [route, setRoute] = useState<RouteState>(() => parseLocationToRoute());
@@ -315,16 +317,8 @@ export function App() {
         url: import.meta.env.VITE_API_URL
           ? `${import.meta.env.VITE_API_URL.replace(/\/$/, "")}/trpc`
           : "/trpc",
-        headers() {
-          const saved = localStorage.getItem("ps_session_user");
-          const user = saved ? JSON.parse(saved) : null;
-          if (!user) return {};
-          return {
-            "x-user-id": user.id,
-            "x-user-email": user.email,
-            ...(user.organizationId ? { "x-organization-id": user.organizationId } : {})
-          };
-        }
+        headers: ({ opList }) => opList.some(operation => operation.type === 'mutation') ? mutationHeaders() : sessionHeaders(),
+        fetch: (url, options) => fetch(url, { ...options, credentials: 'include', signal: options?.signal || AbortSignal.timeout(20_000) })
       })
     ]
   })
@@ -356,7 +350,9 @@ export function App() {
     navigateTo("/dashboard");
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await trpcClient.auth.logout.mutate(); } catch {}
+    clearSessionCredentials();
     localStorage.removeItem("ps_session_user");
     setCurrentUser(null);
     queryClient.clear();

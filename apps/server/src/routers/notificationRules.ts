@@ -8,6 +8,7 @@ import { eq, and, isNull, desc } from "drizzle-orm";
 import crypto from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { authorizeProject } from '../services/resourceAuthorization.js';
 
 /**
  * Phase 3: per-user notification rules.
@@ -65,6 +66,7 @@ export const notificationRulesRouter = router({
       const mem = await requireOrgMembership(ctx, input.organizationId);
 
       if (input.projectId) {
+        await authorizeProject({ ...ctx, organizationId: input.organizationId, orgRole: mem.role }, input.projectId);
         const [pm] = await ctx.db
           .select()
           .from(projectMembers)

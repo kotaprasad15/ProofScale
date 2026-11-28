@@ -1,4 +1,5 @@
 export * from "./passwordService.js";
+export * from './demoMode.js';
 export * from "./sessionSecurity.js";
 export * from "./passwordResetService.js";
 export * from "./uploadValidator.js";

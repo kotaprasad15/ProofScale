@@ -17,7 +17,8 @@
     "db:push": "npm run db:push --workspace=packages/db",
     "db:seed": "npm run db:seed --workspace=packages/db",
     "db:migrate:pg": "npm run db:migrate:pg --workspace=@proofscale/db",
-    "test": "npm run test --workspaces --if-present"
+    "test": "node scripts/test.mjs",
+    "typecheck": "tsc --noEmit -p apps/web/tsconfig.json"
   },
   "devDependencies": {
     "typescript": "^5.7.3"

@@ -12,7 +12,10 @@ import { z } from "zod";
 
 export const organizationsRouter = router({
   list: tenantProcedure.query(async ({ ctx }) => {
-    return ctx.db.select().from(organizations);
+    return ctx.db.select({ organization: organizations }).from(organizations)
+      .innerJoin(organizationMembers, eq(organizationMembers.organizationId, organizations.id))
+      .where(and(eq(organizationMembers.userId, ctx.user.id), eq(organizationMembers.status, 'active')))
+      .then(rows => rows.map(row => row.organization));
   }),
 
   listMine: onboardedProcedure.query(async ({ ctx }) => {
@@ -81,6 +84,7 @@ export const organizationsRouter = router({
   inviteMember: requireOrgPermission("manageMembers")
     .input(InviteMemberSchema)
     .mutation(async ({ ctx, input }) => {
+      if (input.role === 'owner') throw new TRPCError({ code: 'FORBIDDEN', message: 'Ownership must be transferred explicitly.' });
       const rawToken = `ps_inv_${crypto.randomBytes(24).toString("hex")}`;
       const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
 
@@ -133,8 +137,8 @@ export const organizationsRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Member not found." });
       }
 
-      if (targetMember.role === "owner" && ctx.orgRole !== "owner") {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Only the organization owner can change an owner's role." });
+      if (targetMember.role === 'owner' || input.newRole === 'owner') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Use ownership transfer to change an owner.' });
       }
 
       await ctx.db

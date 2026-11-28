@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { sqliteDb } from "./client.js";
-import { PasswordService } from "@proofscale/shared";
+import { PasswordService, isDemoModeEnabled } from "@proofscale/shared";
 
 export function runMigrations(customDb?: Database.Database | null) {
   const targetDb = customDb || sqliteDb;
@@ -10,6 +10,10 @@ export function runMigrations(customDb?: Database.Database | null) {
   console.log("⚡ Running automatic database table initialization...");
 
   targetDb.exec(`
+    CREATE TABLE IF NOT EXISTS auth_rate_limits (
+      key TEXT PRIMARY KEY, window_started_at INTEGER NOT NULL, count INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_auth_rate_limits_window ON auth_rate_limits(window_started_at);
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       email TEXT NOT NULL UNIQUE,
@@ -454,7 +458,7 @@ export function runMigrations(customDb?: Database.Database | null) {
   // Auto-seed default baseline workspace if no users exist
   try {
     const userCount = targetDb.prepare("SELECT count(*) as count FROM users").get() as { count: number };
-    if (!userCount || userCount.count === 0) {
+    if (isDemoModeEnabled() && (!userCount || userCount.count === 0)) {
       const defaultOrgId = "org_default_01";
       const defaultUserId = "usr_admin_01";
       const defaultTesterId = "usr_tester_01";

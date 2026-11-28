@@ -21,9 +21,13 @@ import crypto from "node:crypto";
 import { RealtimeNotificationManager } from "./services/notifications/RealtimeNotificationManager.js";
 import { PresenceService } from "./services/presence/PresenceService.js";
 import { createTestExecutionRouter } from "./routes/testExecution.js";
+import { resolveSession } from './services/sessionService.js';
 
 export function createApp() {
   const app = express();
+  const proxyHops = Number(process.env.TRUST_PROXY_HOPS || '0');
+  if (!Number.isInteger(proxyHops) || proxyHops < 0 || proxyHops > 5) throw new Error('TRUST_PROXY_HOPS must be an integer from 0 to 5.');
+  if (proxyHops) app.set('trust proxy', proxyHops);
 
   // 1. HSTS and Defense-in-Depth Security Headers (#1)
   app.use(hstsSecurityHeaders);
@@ -44,7 +48,8 @@ export function createApp() {
     async (req, res) => {
       const sigRaw = req.headers["stripe-signature"] || req.headers["x-webhook-signature"];
       const signatureHeader = Array.isArray(sigRaw) ? sigRaw[0] : sigRaw;
-      const webhookSecret = process.env.PAYMENT_WEBHOOK_SECRET || "whsec_test_secret_for_validation";
+      const webhookSecret = process.env.PAYMENT_WEBHOOK_SECRET;
+      if (!webhookSecret) return res.status(503).json({ error: 'Payment webhooks are not configured.' });
 
 
 
@@ -113,6 +118,7 @@ export function createApp() {
     "/api/uploads",
     express.raw({ type: "*/*", limit: "10mb" }),
     async (req, res) => {
+      if (!await resolveSession(req)) return res.status(401).json({ error: 'Authentication required.' });
       const filenameHeader = (req.headers["x-file-name"] as string) || "unnamed_upload.bin";
       const rawMime = req.headers["content-type"];
       const claimedMime = Array.isArray(rawMime) ? rawMime[0] : (rawMime || "application/octet-stream");
@@ -157,20 +163,10 @@ export function createApp() {
 
   // 2. CSRF Token Issuance Endpoint (#2)
   app.get("/api/csrf-token", async (req, res) => {
-    const cookies = parseCookies(req.headers.cookie);
-    const sessionToken = cookies[SessionSecurity.COOKIE_NAME];
-
-    if (sessionToken) {
-      const hash = SessionSecurity.hashSessionToken(sessionToken);
-      const [sess] = await db.select().from(sessions).where(eq(sessions.sessionTokenHash, hash));
-      if (sess && !sess.revokedAt) {
-        return res.json({ csrfToken: sess.csrfToken });
-      }
-    }
-
-    // Guest or pre-login CSRF token
-    const guestCsrf = SessionSecurity.generateCsrfToken();
-    return res.json({ csrfToken: guestCsrf });
+    res.setHeader('Cache-Control', 'no-store');
+    const authenticated = await resolveSession(req);
+    if (!authenticated && parseCookies(req.headers.cookie)[SessionSecurity.COOKIE_NAME]) res.clearCookie(SessionSecurity.COOKIE_NAME, { path: '/' });
+    return res.json({ csrfToken: authenticated?.session.csrfToken || SessionSecurity.generateCsrfToken() });
   });
 
   // Server-side test execution REST API (plans + runs, 202 queue flow)
@@ -187,20 +183,7 @@ export function createApp() {
 
   // Helper to resolve authenticated userId from session cookie or headers
   async function resolveUserId(req: express.Request): Promise<string | null> {
-    const headerUserId = req.headers["x-user-id"];
-    if (headerUserId && typeof headerUserId === "string") {
-      return headerUserId;
-    }
-    const cookies = parseCookies(req.headers.cookie);
-    const sessionToken = cookies[SessionSecurity.COOKIE_NAME];
-    if (sessionToken) {
-      const hash = SessionSecurity.hashSessionToken(sessionToken);
-      const [sess] = await db.select().from(sessions).where(eq(sessions.sessionTokenHash, hash));
-      if (sess && !sess.revokedAt && sess.expiresAt > new Date()) {
-        return sess.userId;
-      }
-    }
-    return null;
+    return (await resolveSession(req))?.user.id || null;
   }
 
   // Real-time SSE Notification Stream
@@ -212,7 +195,7 @@ export function createApp() {
 
     res.writeHead(200, {
       "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
+      "Cache-Control": "no-cache, no-store",
       "Connection": "keep-alive",
       "X-Accel-Buffering": "no"
     });
@@ -220,8 +203,11 @@ export function createApp() {
     res.write(`event: connected\ndata: ${JSON.stringify({ status: "connected", userId })}\n\n`);
     RealtimeNotificationManager.registerConnection(userId, res);
 
-    const keepaliveInterval = setInterval(() => {
-      res.write(": keepalive\n\n");
+    const keepaliveInterval = setInterval(async () => {
+      try {
+        if (!await resolveSession(req)) return res.end();
+        res.write(": keepalive\n\n");
+      } catch { res.end(); }
     }, 15000);
 
     req.on("close", () => {

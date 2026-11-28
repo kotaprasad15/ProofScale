@@ -4,6 +4,7 @@ import { eq, and } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import crypto from "node:crypto";
 import { z } from "zod";
+import { authorizeProject } from '../services/resourceAuthorization.js';
 
 export const accessRequestsRouter = router({
   listForReview: requireOrgPermission("manageMembers").query(async ({ ctx }) => {
@@ -34,6 +35,8 @@ export const accessRequestsRouter = router({
       if (!req) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Access request not found." });
       }
+      if (req.status !== 'pending') throw new TRPCError({ code: 'BAD_REQUEST', message: 'This request has already been reviewed.' });
+      if (req.projectId) await authorizeProject(ctx, req.projectId, 'manageProjectMembers');
 
       // Add user to organization members
       if (req.organizationId) {

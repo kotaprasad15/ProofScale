@@ -16,6 +16,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import crypto from "node:crypto";
 import { WebPushService } from "../services/notifications/WebPushService.js";
+import { requireOrganizationMembership } from '../services/resourceAuthorization.js';
 
 export const notificationsRouter = router({
   /**
@@ -25,6 +26,8 @@ export const notificationsRouter = router({
     .input(NotificationQuerySchema)
     .query(async ({ ctx, input }) => {
       const orgId = input.orgId || ctx.organizationId;
+      if (!orgId) return { items: [], unreadCount: 0 };
+      await requireOrganizationMembership(ctx, orgId);
       const limit = input.limit || 30;
 
       const conditions = [
@@ -71,6 +74,8 @@ export const notificationsRouter = router({
     .input(NotificationMarkReadSchema)
     .mutation(async ({ ctx, input }) => {
       const orgId = input.orgId || ctx.organizationId;
+      if (!orgId) throw new TRPCError({ code: 'FORBIDDEN', message: 'Organization membership required.' });
+      await requireOrganizationMembership(ctx, orgId);
 
       if (input.all) {
         const conditions = [
@@ -96,7 +101,8 @@ export const notificationsRouter = router({
           .where(
             and(
               eq(notifications.id, input.id),
-              eq(notifications.userId, ctx.user.id)
+              eq(notifications.userId, ctx.user.id),
+              eq(notifications.orgId, orgId)
             )
           );
 
@@ -117,6 +123,8 @@ export const notificationsRouter = router({
         if (!orgId) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Organization ID is required." });
         }
+
+        await requireOrganizationMembership(ctx, orgId);
 
         const existingPrefs = await ctx.db
           .select()
@@ -158,6 +166,8 @@ export const notificationsRouter = router({
         if (!orgId) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "Organization ID is required." });
         }
+
+        await requireOrganizationMembership(ctx, orgId);
 
         // Security Alerts Rule: Non-optional for Owner/Admin
         if (input.eventCategory === "security_alerts") {

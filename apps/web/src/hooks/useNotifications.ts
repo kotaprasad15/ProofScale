@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { trpc } from "../utils/trpc";
+import { authenticatedFetch } from "../utils/session";
 
 export interface InAppToast {
   id: string;
@@ -70,7 +71,7 @@ export function useNotifications(userId?: string, orgId?: string) {
     if (!userId) return;
     const deviceId = deviceIdRef.current;
 
-    fetch(`${apiBase}/api/presence/heartbeat`, {
+    authenticatedFetch(`${apiBase}/api/presence/heartbeat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -122,65 +123,58 @@ export function useNotifications(userId?: string, orgId?: string) {
   useEffect(() => {
     if (!userId) return;
 
-    const streamUrl = `${apiBase}/api/notifications/stream?userId=${encodeURIComponent(userId)}`;
-    let eventSource: EventSource | null = null;
-    let reconnectTimeout: any = null;
+    const controller = new AbortController();
+    let reconnectTimeout: ReturnType<typeof setTimeout> | undefined;
+    const toastTimers = new Set<ReturnType<typeof setTimeout>>();
+    let disposed = false;
 
-    const connectStream = () => {
+    const receive = (frame: string) => {
+      const payload = frame.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
+      if (!payload) return;
       try {
-        eventSource = new EventSource(streamUrl);
-
-        eventSource.onmessage = (event) => {
-          try {
-            const data = JSON.parse(event.data);
-            if (!data || !data.title) return;
-
-            // Invalidate notification queries to refresh unread count and popover
-            utils.notifications.list.invalidate();
-
-            // Display toast only if current tab is actively visible
-            if (document.visibilityState === "visible") {
-              const newToast: InAppToast = {
-                id: data.id || `toast_${Date.now()}`,
-                title: data.title,
-                body: data.body,
-                severity: data.severity || "info",
-                linkUrl: data.linkUrl,
-                createdAt: data.createdAt || new Date().toISOString()
-              };
-
-              setToasts((prev) => [newToast, ...prev.slice(0, 4)]);
-
-              // Auto-dismiss after 7 seconds
-              setTimeout(() => {
-                dismissToast(newToast.id);
-              }, 7000);
-            }
-          } catch {
-            // Non-JSON ping
-          }
-        };
-
-        eventSource.onerror = () => {
-          if (eventSource) {
-            eventSource.close();
-            eventSource = null;
-          }
-          // Reconnect after 5 seconds
-          reconnectTimeout = setTimeout(connectStream, 5000);
-        };
-      } catch (err) {
-        reconnectTimeout = setTimeout(connectStream, 5000);
-      }
+        const data = JSON.parse(payload);
+        if (!data.title) return;
+        void utils.notifications.list.invalidate();
+        if (document.visibilityState !== 'visible') return;
+        const toast: InAppToast = { id: data.id || `toast_${Date.now()}`, title: data.title, body: data.body,
+          severity: data.severity || 'info', linkUrl: data.linkUrl, createdAt: data.createdAt || new Date().toISOString() };
+        setToasts(prev => [toast, ...prev.slice(0, 4)]);
+        const timer = setTimeout(() => { toastTimers.delete(timer); dismissToast(toast.id); }, 7000);
+        toastTimers.add(timer);
+      } catch { /* Ignore malformed notification frames. */ }
     };
 
-    connectStream();
-
+    const connectStream = async () => {
+      try {
+        // Fetch streaming supports Authorization headers without putting credentials in URLs.
+        const response = await authenticatedFetch(`${apiBase}/api/notifications/stream`, { signal: controller.signal });
+        if (response.status === 401 || response.status === 403) return;
+        if (!response.ok || !response.body) throw new Error('Notification stream unavailable.');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        try {
+          while (!disposed) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            if (buffer.length > 1_048_576) throw new Error('Invalid notification frame.');
+            let separator: RegExpExecArray | null;
+            while ((separator = /\r?\n\r?\n/.exec(buffer))) {
+              receive(buffer.slice(0, separator.index));
+              buffer = buffer.slice(separator.index + separator[0].length);
+            }
+          }
+        } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+      } catch { /* Reconnect transient failures while the view remains mounted. */ }
+      if (!disposed) reconnectTimeout = setTimeout(() => { void connectStream(); }, 5000);
+    };
+    void connectStream();
     return () => {
+      disposed = true;
+      controller.abort();
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
-      if (eventSource) {
-        eventSource.close();
-      }
+      toastTimers.forEach(clearTimeout);
     };
   }, [userId, apiBase, utils, dismissToast]);
 

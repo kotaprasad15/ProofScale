@@ -1,7 +1,7 @@
 import pg from "pg";
 import dotenv from "dotenv";
 import path from "node:path";
-import { PasswordService } from "@proofscale/shared";
+import { PasswordService, isDemoModeEnabled } from "@proofscale/shared";
 
 dotenv.config({ path: path.resolve(process.cwd(), "../../.env") });
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
@@ -495,9 +495,14 @@ export async function runPgMigrations(connectionUrl?: string) {
       UPDATE public.run_events SET timestamp = created_at WHERE timestamp IS NULL;
     `);
 
+    await client.query(`CREATE TABLE IF NOT EXISTS public.auth_rate_limits (
+      key TEXT PRIMARY KEY, window_started_at BIGINT NOT NULL, count INTEGER NOT NULL
+    ); CREATE INDEX IF NOT EXISTS idx_auth_rate_limits_window ON public.auth_rate_limits(window_started_at);`);
+
     // 2. Enable Row Level Security (RLS) on ALL tables and apply scoped service_role policies
     const tables = [
       "users",
+      "auth_rate_limits",
       "organizations",
       "organization_members",
       "projects",
@@ -549,21 +554,8 @@ export async function runPgMigrations(connectionUrl?: string) {
       `);
     }
 
-    // Public read-only policy for public report sharing links (SELECT is safe and permitted by Supabase linter)
-    await client.query(`
-      DO $$
-      BEGIN
-        IF NOT EXISTS (
-          SELECT 1 FROM pg_policies 
-          WHERE schemaname = 'public' AND tablename = 'report_shares' AND policyname = 'public_read_shares'
-        ) THEN
-          CREATE POLICY "public_read_shares" ON public.report_shares
-            FOR SELECT
-            TO anon, authenticated
-            USING (true);
-        END IF;
-      END $$;
-    `);
+    // Public reports go through token validation/redaction in the API, never an unrestricted table policy.
+    await client.query('DROP POLICY IF EXISTS public_read_shares ON public.report_shares;');
 
     // 3. Create Indexes on ALL Foreign Keys (Resolves Supabase Performance Linter)
     await client.query(`
@@ -611,7 +603,7 @@ export async function runPgMigrations(connectionUrl?: string) {
 
     // 4. Baseline Seed Data if default workspace does not exist
     const orgRes = await client.query("SELECT id FROM public.organizations WHERE id = 'org_default_01';");
-    if (orgRes.rows.length === 0) {
+    if (isDemoModeEnabled() && orgRes.rows.length === 0) {
       const defaultOrgId = "org_default_01";
       const defaultUserId = "usr_admin_01";
       const defaultTesterId = "usr_tester_01";
@@ -687,7 +679,7 @@ export async function runPgMigrations(connectionUrl?: string) {
     }
 
     // 5. Always guarantee demo accounts are active, unlocked, and have valid password hashes
-    try {
+    if (isDemoModeEnabled()) try {
       const activeDemoHash = PasswordService.hashPasswordSync("Password123!Secure");
       await client.query(`
         UPDATE public.users 

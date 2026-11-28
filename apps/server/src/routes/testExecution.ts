@@ -25,6 +25,9 @@ import {
   KillSwitch
 } from "@proofscale/shared";
 import { drizzleRepositories } from "@proofscale/db";
+import { createContext, Context } from '../context.js';
+import { authorizeProject } from '../services/resourceAuthorization.js';
+import { UserPermissions, CapabilityName } from '@proofscale/shared';
 
 /**
  * REST endpoints for server-side test execution.
@@ -38,7 +41,7 @@ import { drizzleRepositories } from "@proofscale/db";
  *   POST   /api/test-runs/:runId/cancel   cancel a running run
  *
  * Security model:
- *  - authenticated user required (session cookie or dev x-user-id)
+ *  - authenticated user required (validated session cookie or bearer token)
  *  - org membership + project membership verified server-side
  *  - plan is ALWAYS loaded server-side; the browser only sends { testPlanId }
  *  - full safety validation runs before any run is queued
@@ -52,106 +55,25 @@ import { drizzleRepositories } from "@proofscale/db";
 interface AuthContext {
   userId: string;
   email: string;
-  orgRole: string | null;
-  projectRole: string | null;
-  permissions: {
-    editTestPlans: boolean;
-    createRuns: boolean;
-    cancelAnyRun: boolean;
-    cancelOwnRuns: boolean;
-  };
+  context: Context;
+  permissions: UserPermissions;
 }
 
 async function resolveAuth(req: Request): Promise<AuthContext | null> {
-  const headerUserId = req.headers["x-user-id"];
-  let userId: string | null = typeof headerUserId === "string" ? headerUserId : null;
-
-  if (!userId && req.headers.cookie) {
-    // Session cookie auth: resolve through the sessions table.
-    try {
-      const { SessionSecurity } = await import("@proofscale/shared");
-      const cookies = Object.fromEntries(
-        req.headers.cookie.split(";").map(c => {
-          const [k, ...v] = c.trim().split("=");
-          return [k, decodeURIComponent(v.join("="))];
-        })
-      );
-      const token = cookies[SessionSecurity.COOKIE_NAME];
-      if (token) {
-        const hash = SessionSecurity.hashSessionToken(token);
-        const [sess] = await db.select().from(sessions).where(eq(sessions.sessionTokenHash, hash));
-        if (sess && !sess.revokedAt && sess.expiresAt > new Date()) {
-          userId = sess.userId;
-        }
-      }
-    } catch {
-      return null;
-    }
-  }
-
-  if (!userId) return null;
-
-  const [user] = await db.select().from(users).where(eq(users.id, userId));
-  if (!user) return null;
-
-  // Active org: header override or user default.
-  const headerOrg = typeof req.headers["x-organization-id"] === "string" ? req.headers["x-organization-id"] : null;
-  const orgId = headerOrg || user.lastWorkspaceId;
-  if (!orgId) return { userId, email: user.email, orgRole: null, projectRole: null, permissions: emptyPerms() };
-
-  const [orgMember] = await db
-    .select()
-    .from(organizationMembers)
-    .where(
-      and(
-        eq(organizationMembers.organizationId, orgId),
-        eq(organizationMembers.userId, userId),
-        eq(organizationMembers.status, "active")
-      )
-    );
-
-  const headerProject = typeof req.headers["x-project-id"] === "string" ? req.headers["x-project-id"] : null;
-  let projectRole: string | null = null;
-  if (headerProject) {
-    const [pm] = await db
-      .select()
-      .from(projectMembers)
-      .where(
-        and(
-          eq(projectMembers.projectId, headerProject),
-          eq(projectMembers.userId, userId),
-          eq(projectMembers.status, "active")
-        )
-      );
-    projectRole = pm?.role || null;
-  }
-
-  // Mirror evaluatePermissions() capability matrix (subset needed here).
-  const isOrgOwner = orgMember?.role === "owner";
-  const isOrgAdmin = orgMember?.role === "admin";
-  const isOrgTester = orgMember?.role === "tester";
-  const isProjOwner = projectRole === "owner";
-  const isProjEditor = projectRole === "editor";
-  const isProjTester = projectRole === "tester";
-
-  return {
-    userId,
-    email: user.email,
-    orgRole: orgMember?.role || null,
-    projectRole,
-    permissions: {
-      editTestPlans: isOrgOwner || isOrgAdmin || isProjOwner || isProjEditor,
-      createRuns:
-        isOrgOwner || isOrgAdmin || isProjOwner || isProjEditor || isProjTester || (isOrgTester && !!projectRole),
-      cancelAnyRun: isOrgOwner || isOrgAdmin || isProjOwner || isProjEditor,
-      cancelOwnRuns:
-        isOrgOwner || isOrgAdmin || isProjOwner || isProjEditor || isProjTester || (isOrgTester && !!projectRole)
-    }
-  };
+  const context = await createContext({ req });
+  if (!context.user || !context.sessionId) return null;
+  return { userId: context.user.id, email: context.user.email, context, permissions: context.permissions };
 }
 
-function emptyPerms() {
-  return { editTestPlans: false, createRuns: false, cancelAnyRun: false, cancelOwnRuns: false };
+async function requireProject(auth: AuthContext, projectId: string, res: Response, capability: CapabilityName = 'viewProject'): Promise<boolean> {
+  try {
+    const scoped = await authorizeProject(auth.context, projectId, capability);
+    auth.permissions = scoped.permissions;
+    return true;
+  } catch {
+    res.status(403).json({ error: 'Not authorized to access this project.' });
+    return false;
+  }
 }
 
 function requireAuth(auth: AuthContext | null, res: Response): auth is AuthContext {
@@ -267,7 +189,7 @@ export function createTestExecutionRouter(): Router {
     // Project must belong to the user's active org.
     const [project] = await db.select().from(projects).where(eq(projects.id, input.projectId));
     if (!project) return res.status(404).json({ error: "Project not found." });
-    if (auth.orgRole === null) return res.status(403).json({ error: "Organization membership required." });
+    if (!await requireProject(auth, input.projectId, res, 'editTestPlans')) return;
 
     // Safety validation (pure).
     const planId = `plan_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
@@ -314,6 +236,7 @@ export function createTestExecutionRouter(): Router {
 
     const plan = await drizzleRepositories.testPlans.getById(String(req.params.planId));
     if (!plan) return res.status(404).json({ error: "Test plan not found." });
+    if (!await requireProject(auth, plan.projectId, res)) return;
 
     const [project] = await db.select().from(projects).where(eq(projects.id, plan.projectId));
     if (!project) return res.status(404).json({ error: "Plan project not found." });
@@ -337,12 +260,10 @@ export function createTestExecutionRouter(): Router {
   router.put("/api/test-plans/:planId", async (req: Request, res: Response) => {
     const auth = await resolveAuth(req);
     if (!requireAuth(auth, res)) return;
-    if (!auth.permissions.editTestPlans) {
-      return res.status(403).json({ error: "Insufficient permissions: 'editTestPlans' required." });
-    }
 
     const existing = await drizzleRepositories.testPlans.getById(String(req.params.planId));
     if (!existing) return res.status(404).json({ error: "Test plan not found." });
+    if (!await requireProject(auth, existing.projectId, res, 'editTestPlans')) return;
 
     // Testers may only run approved plans, never modify restricted settings.
     if (existing.status === "archived") {
@@ -403,12 +324,11 @@ export function createTestExecutionRouter(): Router {
   router.post("/api/test-plans/:planId/approve", async (req: Request, res: Response) => {
     const auth = await resolveAuth(req);
     if (!requireAuth(auth, res)) return;
-    if (!auth.permissions.editTestPlans) {
-      return res.status(403).json({ error: "Insufficient permissions: approval requires 'editTestPlans'." });
-    }
 
     const plan = await drizzleRepositories.testPlans.getById(String(req.params.planId));
     if (!plan) return res.status(404).json({ error: "Test plan not found." });
+    if (!await requireProject(auth, plan.projectId, res)) return;
+    if (!await requireProject(auth, plan.projectId, res, 'editTestPlans')) return;
     if (plan.status === "archived") return res.status(400).json({ error: "Archived plans cannot be approved." });
 
     const validation = validateTestPlan(plan);
@@ -439,9 +359,6 @@ export function createTestExecutionRouter(): Router {
   router.post("/api/test-runs", async (req: Request, res: Response) => {
     const auth = await resolveAuth(req);
     if (!requireAuth(auth, res)) return;
-    if (!auth.permissions.createRuns) {
-      return res.status(403).json({ error: "Insufficient permissions: 'createRuns' required." });
-    }
 
     if (KillSwitch.isActivated()) {
       return res.status(503).json({ error: "Global kill switch is active; run creation is disabled." });
@@ -456,6 +373,7 @@ export function createTestExecutionRouter(): Router {
     // Load the plan SERVER-SIDE. Never trust a plan posted from the browser.
     const plan = await drizzleRepositories.testPlans.getById(String(testPlanId));
     if (!plan) return res.status(404).json({ error: "Test plan not found." });
+    if (!await requireProject(auth, plan.projectId, res)) return;
 
     // Org + project authorization.
     const [project] = await db.select().from(projects).where(eq(projects.id, plan.projectId));
@@ -471,6 +389,8 @@ export function createTestExecutionRouter(): Router {
         )
       );
     if (!orgMember) return res.status(403).json({ error: "You do not belong to this plan's organization." });
+
+    if (!await requireProject(auth, plan.projectId, res, 'createRuns')) return;
 
     // Approved plans only.
     if (plan.status !== "approved") {
@@ -552,6 +472,7 @@ export function createTestExecutionRouter(): Router {
 
     const run = await drizzleRepositories.testRuns.getById(String(req.params.runId));
     if (!run) return res.status(404).json({ error: "Test run not found." });
+    if (!await requireProject(auth, run.projectId, res)) return;
 
     const [project] = await db.select().from(projects).where(eq(projects.id, run.projectId));
     const [orgMember] = project
@@ -600,6 +521,7 @@ export function createTestExecutionRouter(): Router {
 
     const run = await drizzleRepositories.testRuns.getById(String(req.params.runId));
     if (!run) return res.status(404).json({ error: "Test run not found." });
+    if (!await requireProject(auth, run.projectId, res)) return;
 
     const canCancel = auth.permissions.cancelAnyRun || (auth.permissions.cancelOwnRuns && run.requestedByUserId === auth.userId);
     if (!canCancel) {
@@ -639,6 +561,7 @@ export function createTestExecutionRouter(): Router {
 
     const [project] = await db.select().from(projects).where(eq(projects.id, String(req.params.projectId)));
     if (!project) return res.status(404).json({ error: "Project not found." });
+    if (!await requireProject(auth, project.id, res)) return;
     const [orgMember] = await db
       .select()
       .from(organizationMembers)
@@ -662,6 +585,7 @@ export function createTestExecutionRouter(): Router {
 
     const [project] = await db.select().from(projects).where(eq(projects.id, String(req.params.projectId)));
     if (!project) return res.status(404).json({ error: "Project not found." });
+    if (!await requireProject(auth, project.id, res)) return;
     const [orgMember] = await db
       .select()
       .from(organizationMembers)

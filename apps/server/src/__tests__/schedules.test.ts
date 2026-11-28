@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { test, describe, before } from "node:test";
 import { appRouter } from "../routers/index.js";
-import { createContext } from "../context.js";
+import { createFixtureContext as createContext } from "./helpers/auth.js";
 import {
   db,
   organizations,
@@ -152,7 +152,7 @@ describe("Phase 3: Durable Schedules & Notifications", () => {
     test("outsider cannot list another org's project schedules", async () => {
       await assert.rejects(
         async () => outsiderCaller().schedules.list({ projectId: PROJECT_A }),
-        (err: any) => err.code === "FORBIDDEN"
+        (err: any) => err.code === "NOT_FOUND"
       );
     });
 

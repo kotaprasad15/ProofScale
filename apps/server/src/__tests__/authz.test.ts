@@ -2,7 +2,7 @@ import assert from "node:assert";
 import { test, describe } from "node:test";
 import { evaluatePermissions, canOrganization, canProject } from "@proofscale/shared";
 import { appRouter } from "../routers/index.js";
-import { createContext } from "../context.js";
+import { createFixtureContext as createContext } from "./helpers/auth.js";
 import { db, users, organizations, organizationMembers, projectMembers, projects } from "@proofscale/db";
 import { eq, and } from "drizzle-orm";
 

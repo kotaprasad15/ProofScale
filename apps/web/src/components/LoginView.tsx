@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ArrowLeft, Lock, Mail, AlertTriangle, CheckCircle2, User, ShieldCheck } from "lucide-react";
 import { trpc } from "../utils/trpc";
+import { saveSessionCredentials } from "../utils/session";
 import { DURATION, EASE } from "../motion";
 
 interface LoginViewProps {
@@ -18,7 +19,21 @@ const DEMO_ACCOUNTS = [
 export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: LoginViewProps) {
   const [mode, setMode] = useState<"signin" | "signup" | "forgot_password" | "reset_password">(initialMode === "signup" ? "signup" : "signin");
   const isSignUp = mode === "signup";
-  const [resetToken, setResetToken] = useState("");
+  const [resetToken, setResetToken] = useState('');
+  const [resetRequested, setResetRequested] = useState(false);
+  useEffect(() => {
+    const consumeResetLink = () => {
+      const token = new URLSearchParams(window.location.hash.slice(1)).get('resetToken');
+      if (!token) return;
+      setResetToken(token);
+      setResetRequested(false);
+      setMode('reset_password');
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    };
+    consumeResetLink();
+    window.addEventListener('hashchange', consumeResetLink);
+    return () => window.removeEventListener('hashchange', consumeResetLink);
+  }, []);
 
   // Form Fields
   const [email, setEmail] = useState("");
@@ -69,6 +84,8 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
   const handleToggleMode = (newMode: "signin" | "signup" | "forgot_password" | "reset_password") => {
     setMode(newMode);
     setErrorMsg(null);
+    setResetRequested(false);
+    setResetToken("");
     setPassword("");
     setConfirmPassword("");
   };
@@ -90,6 +107,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
       });
 
       if (res.success && res.user) {
+        saveSessionCredentials(res);
         onLogin({
           id: res.user.id,
           email: res.user.email,
@@ -114,8 +132,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
         }
         const res = await requestResetMutation.mutateAsync({ email: email.trim().toLowerCase() });
         if (res.success) {
-          if (res.mockToken) setResetToken(res.mockToken);
-          setMode("reset_password");
+          setResetRequested(true);
           setErrorMsg(null);
         }
         return;
@@ -169,6 +186,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
           displayName: displayName.trim(),
         });
         if (res.success && res.user) {
+          saveSessionCredentials(res);
           onLogin({
             id: res.user.id,
             email: res.user.email,
@@ -185,6 +203,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
           password,
         });
         if (res.success && res.user) {
+          saveSessionCredentials(res);
           onLogin({
             id: res.user.id,
             email: res.user.email,
@@ -316,12 +335,13 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: DURATION.fast, ease: EASE.out }}
                 >
-                  <label className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
+                  <label htmlFor="auth-display-name" className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
                     Display name
                   </label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-3)]" />
                     <input
+                      id="auth-display-name"
                       type="text"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
@@ -335,12 +355,13 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
             </AnimatePresence>
 
             {mode !== "reset_password" && (<div>
-              <label className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
+              <label htmlFor="auth-email" className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
                 Email
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-3)]" />
                 <input
+                  id="auth-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -363,7 +384,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
 
             {mode !== "forgot_password" && (<div>
               <div className="flex justify-between items-center mb-1.5">
-                <label className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)]">
+                <label htmlFor="auth-password" className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)]">
                   Password
                 </label>
                 {!isSignUp && mode === "signin" && (
@@ -375,40 +396,16 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-3)]" />
                 <input
+                  id="auth-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={isSignUp ? "Minimum 10 characters" : "••••••••••••"}
-                  autoComplete={isSignUp ? "new-password" : "current-password"}
+                  autoComplete={isSignUp || mode === 'reset_password' ? "new-password" : "current-password"}
                   className="neo-field !pl-11"
                 />
               </div>
             </div>)}
-
-            <AnimatePresence mode="popLayout" initial={false}>
-              {mode === "reset_password" && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: DURATION.fast, ease: EASE.out }}
-                >
-                  <label className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
-                    Reset Token
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-3)]" />
-                    <input
-                      type="text"
-                      value={resetToken}
-                      onChange={(e) => setResetToken(e.target.value)}
-                      placeholder="Enter token"
-                      className="neo-field !pl-11"
-                    />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             <AnimatePresence mode="popLayout" initial={false}>
               {(isSignUp || mode === "reset_password") && (
@@ -418,13 +415,14 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: DURATION.fast, ease: EASE.out }}
                 >
-                  <label className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
+                  <label htmlFor="auth-confirm-password" className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
                     Confirm password
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-3)]" />
                     <input
                       type="password"
+                      id="auth-confirm-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Repeat password"
@@ -461,6 +459,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
               )}
             </AnimatePresence>
 
+            {resetRequested && <p role="status" className="text-sm text-[var(--text-1)]">If an account exists for this email, a password reset link will be sent. Check your inbox.</p>}
             <button
               type="submit"
               disabled={isSubmitting}
@@ -481,7 +480,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
             </button>
           </motion.form>
 
-          {mode !== "forgot_password" && mode !== "reset_password" && (
+          {import.meta.env.MODE === 'development' && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true' && mode !== "forgot_password" && mode !== "reset_password" && (
             <div className="mt-7 pt-6" style={{ borderTop: "1px solid var(--border)" }}>
               <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-3">
                 Demo accounts · one-click

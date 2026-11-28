@@ -1,4 +1,10 @@
-import { pgTable, text, integer, timestamp, boolean, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, bigint, timestamp, boolean, uniqueIndex, index } from "drizzle-orm/pg-core";
+
+export const authRateLimits = pgTable('auth_rate_limits', {
+  key: text('key').primaryKey(),
+  windowStartedAt: bigint('window_started_at', { mode: 'number' }).notNull(),
+  count: integer('count').notNull()
+});
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),

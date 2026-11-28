@@ -3,6 +3,7 @@ import { SecurityLogger } from "@proofscale/shared";
 import { users, auditEvents, sessions } from "@proofscale/db";
 import { eq, desc } from "drizzle-orm";
 import { z } from "zod";
+import { TRPCError } from '@trpc/server';
 
 export const adminRouter = router({
   /**
@@ -32,6 +33,7 @@ export const adminRouter = router({
   unlockUserAccount: requireOrgPermission("manageOrganization")
     .input(z.object({ targetUserId: z.string() }))
     .mutation(async ({ ctx, input }) => {
+      if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN', message: 'Platform administrator permission required.' });
       await ctx.db
         .update(users)
         .set({
@@ -57,6 +59,7 @@ export const adminRouter = router({
   revokeUserSessions: requireOrgPermission("manageOrganization")
     .input(z.object({ targetUserId: z.string() }))
     .mutation(async ({ ctx, input }) => {
+      if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN', message: 'Platform administrator permission required.' });
       await ctx.db
         .update(sessions)
         .set({ revokedAt: new Date() })

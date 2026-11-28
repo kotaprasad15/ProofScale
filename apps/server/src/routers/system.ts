@@ -1,6 +1,7 @@
 import { router, publicProcedure, protectedProcedure } from "../trpc.js";
 import { PresetDefinitions, SCORING_VERSION, SAFETY_CAPS, KillSwitch } from "@proofscale/shared";
 import { z } from "zod";
+import { TRPCError } from '@trpc/server';
 
 export const systemRouter = router({
   health: publicProcedure.query(() => {
@@ -21,7 +22,7 @@ export const systemRouter = router({
     return SAFETY_CAPS;
   }),
 
-  killSwitchStatus: publicProcedure.query(() => {
+  killSwitchStatus: protectedProcedure.query(() => {
     return KillSwitch.getState();
   }),
 
@@ -31,6 +32,7 @@ export const systemRouter = router({
       reason: z.string().max(250).optional()
     }))
     .mutation(({ ctx, input }) => {
+      if (ctx.user.role !== 'admin') throw new TRPCError({ code: 'FORBIDDEN', message: 'Platform administrator permission required.' });
       if (input.enabled) {
         return KillSwitch.activate(input.reason || "Emergency system operation", ctx.user.email);
       } else {

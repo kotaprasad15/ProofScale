@@ -1,4 +1,4 @@
-import { router, tenantProcedure, publicProcedure } from "../trpc.js";
+import { router, tenantProcedure, publicProcedure, requireProjectPermission } from "../trpc.js";
 import {
   CreateReportShareSchema,
   RevokeReportShareSchema,
@@ -175,7 +175,7 @@ export const reportsRouter = router({
       return comparison;
     }),
 
-  createShareLink: tenantProcedure
+  createShareLink: requireProjectPermission('shareReports')
     .input(CreateReportShareSchema)
     .mutation(async ({ ctx, input }) => {
       const rawToken = `ps_share_${crypto.randomBytes(24).toString("hex")}`;
@@ -202,7 +202,7 @@ export const reportsRouter = router({
     }),
 
   getPublicReport: publicProcedure
-    .input(z.object({ token: z.string() }))
+    .input(z.object({ token: z.string().min(32).max(128) }))
     .query(async ({ ctx, input }) => {
       const tokenHash = crypto.createHash("sha256").update(input.token).digest("hex");
 
@@ -241,25 +241,31 @@ export const reportsRouter = router({
         .from(findings)
         .where(eq(findings.runId, share.runId));
 
+      if (!runData) throw new TRPCError({ code: 'NOT_FOUND', message: 'Report no longer exists.' });
+      const publicUrl = new URL(runData.target.baseUrl);
+      publicUrl.search = '';
+      publicUrl.hash = '';
       return {
         run: {
-          ...runData.run,
+          id: runData.run.id, status: runData.run.status, score: runData.run.score,
+          readinessLabel: runData.run.readinessLabel, confidence: runData.run.confidence,
+          startedAt: runData.run.startedAt, finishedAt: runData.run.finishedAt,
           summaryMetrics: runData.run.summaryMetricsJson ? JSON.parse(runData.run.summaryMetricsJson) : null,
           scoreBreakdown: runData.run.scoreBreakdownJson ? JSON.parse(runData.run.scoreBreakdownJson) : null
         },
         plan: {
-          ...runData.plan,
-          scenarios: JSON.parse(runData.plan.scenariosJson),
-          loadProfile: JSON.parse(runData.plan.loadProfileJson),
-          thresholds: JSON.parse(runData.plan.thresholdsJson)
+          name: runData.plan.name, profile: runData.plan.profile,
+          scenarios: JSON.parse(runData.plan.scenariosJson).map((step: any) => ({ name: step.name, method: step.method, path: String(step.path || '/').split('?')[0] })),
+          loadProfile: JSON.parse(runData.plan.loadProfileJson), thresholds: JSON.parse(runData.plan.thresholdsJson)
         },
-        target: runData.target,
-        project: runData.project,
-        findings: runFindings
+        target: { baseUrl: publicUrl.toString(), environment: runData.target.environment },
+        project: { name: runData.project.name },
+        findings: runFindings.map(finding => ({ severity: finding.severity, category: finding.category,
+          title: finding.title, evidence: finding.evidence, recommendation: finding.recommendation }))
       };
     }),
 
-  revokeShareLink: tenantProcedure
+  revokeShareLink: requireProjectPermission('shareReports')
     .input(RevokeReportShareSchema)
     .mutation(async ({ ctx, input }) => {
       const [updated] = await ctx.db
