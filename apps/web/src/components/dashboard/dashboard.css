@@ -55,5 +55,6 @@
  .mission-table td:last-child { grid-column:2;grid-row:1;justify-self:end; }
  .mission-table td > strong,.mission-table td > span:not(.neutral-chip) { max-width:100%; }
  .island-live .brand-logo > span { display:none; }
+ .island-live .brand-logo-full > svg { display:block; }
  .island-live .island-trigger > .mono { white-space:nowrap; }
 }

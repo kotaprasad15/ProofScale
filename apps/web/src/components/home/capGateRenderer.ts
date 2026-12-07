@@ -3,7 +3,7 @@ import {
   LineBasicMaterial, LineSegments, NormalBlending, PerspectiveCamera,
   Points, Scene, ShaderMaterial, Vector3, WebGLRenderer,
 } from 'three';
-import { fitCapGateCamera, positionCamera } from './capGateFraming';
+import { fitCapGateCamera, OVERFLOW_SPREAD, OVERFLOW_TRAVEL, positionCamera } from './capGateFraming';
 
 interface CapGateElements {
   canvas: HTMLCanvasElement;
@@ -35,11 +35,11 @@ const PARTICLE_VERTEX = `
     vec3 color = mix(uRequest, uAccent, exp(-x*x*6.0));
     float alpha = enabled;
     if (rejected > .5 && x > -.15) {
-      vec2 direction = vec2(sin(aSeed.w * 91.0), cos(aSeed.w * 57.0));
-      p.yz += direction * max(x, 0.0) * (.35 + aSeed.y * .5);
+      vec2 direction = normalize(vec2(sin(aSeed.w * 91.0), cos(aSeed.w * 57.0)));
+      p.yz += direction * max(x, 0.0) * mix(.2, ${OVERFLOW_SPREAD}, aSeed.y);
       p.x = x * .35;
       color = uOverflow;
-      alpha *= 1.0 - smoothstep(0.0, 3.2, x);
+      alpha *= 1.0 - smoothstep(0.0, ${OVERFLOW_TRAVEL}, x);
     }
     alpha *= smoothstep(-9.0, -8.0, x) * (1.0 - smoothstep(7.0, 8.4, x));
     vColor = color;
