@@ -1,3 +1,4 @@
+import { getDemoRole } from '../demo/session';
 import { RunProgress,TestPlan,TestRunResult } from "@proofscale/shared";
 import { Activity as _ActivityIcon,ArrowLeft,CheckCircle2,Clock,Copy,Download,Globe,ListOrdered,Share2,ShieldOff,Users,X } from "lucide-react";
 import { useEffect,useState } from "react";
@@ -64,7 +65,7 @@ function ServerSideRunReport({ runId }: { runId: string }) {
         <div>
           <h3 className="text-base font-semibold text-text-primary">Server-Side Execution Report</h3>
           <p className="text-xs text-text-muted font-mono mt-0.5">
-            Executed by the Ratecap Node.js worker — all samples recorded server-side
+            {getDemoRole() ? 'Illustrative execution report — no requests were sent' : 'Executed by the Ratecap Node.js worker — all samples recorded server-side'}
           </p>
         </div>
         <span

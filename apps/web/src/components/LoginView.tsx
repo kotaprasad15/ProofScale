@@ -1,6 +1,7 @@
 import { AnimatePresence,motion } from "framer-motion";
 import { AlertTriangle,ArrowLeft,ArrowRight,CheckCircle2,Lock,Mail,ShieldCheck,User } from "lucide-react";
 import React,{ useEffect,useState } from "react";
+import type { DemoRole } from '../demo/session';
 import { DURATION,EASE } from "../motion";
 import { ThemeToggle } from "../motion/ThemeToggle";
 import { saveSessionCredentials } from "../utils/session";
@@ -10,16 +11,17 @@ import { WaveDots } from './ui/WaveDots';
 
 interface LoginViewProps {
   onLogin: (user: { id: string; email: string; organizationId?: string }) => void;
+  onDemoLogin: (role: DemoRole) => void | Promise<void>;
   onBackToHome?: () => void;
   initialMode?: "signin" | "signup";
 }
 
 const DEMO_ACCOUNTS = [
-  { role: "Org Owner", email: "lead@acme.dev", desc: "Manage targets, plans and reports" },
-  { role: "QA Tester", email: "qa.tester@acme.dev", desc: "Run approved test plans" }
+  { id: 'owner' as const, role: "Org Owner", email: "owner@demo.ratecap.test", desc: "Explore workspace tools and reports" },
+  { id: 'tester' as const, role: "QA Tester", email: "tester@demo.ratecap.test", desc: "Explore test runs and reports" }
 ];
 
-export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: LoginViewProps) {
+export function LoginView({ onLogin, onDemoLogin, onBackToHome, initialMode = "signin" }: LoginViewProps) {
   const [mode, setMode] = useState<"signin" | "signup" | "forgot_password" | "reset_password">(initialMode === "signup" ? "signup" : "signin");
   const isSignUp = mode === "signup";
   const [resetToken, setResetToken] = useState('');
@@ -95,30 +97,14 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
 
   const [activeDemo, setActiveDemo] = useState<string | null>(null);
 
-  const handleDemoLogin = async (demoEmail: string, demoRole: string) => {
-    const demoPass = "Password123!Secure";
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setMode("signin");
+  const handleDemoLogin = async (demoRole: DemoRole, label: string) => {
     setErrorMsg(null);
-    setActiveDemo(demoRole);
-
+    setActiveDemo(label);
     try {
-      const res = await loginMutation.mutateAsync({
-        email: demoEmail,
-        password: demoPass,
-      });
-
-      if (res.success && res.user) {
-        saveSessionCredentials(res);
-        onLogin({
-          id: res.user.id,
-          email: res.user.email,
-          organizationId: res.user.lastWorkspaceId || undefined,
-        });
-      }
+      await onDemoLogin(demoRole);
     } catch (err: any) {
       setErrorMsg(err?.message || "Demo sign-in failed.");
+    } finally {
       setActiveDemo(null);
     }
   };
@@ -480,18 +466,18 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
             </Button3D>
           </motion.form>
 
-          {import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true' && mode === "signin" && (
+          {mode === "signin" && (
             <div className="mt-7 pt-6" style={{ borderTop: "1px solid var(--border)" }}>
               <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-3">
-                Demo accounts · one-click
+                Try the demo · no account needed
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {DEMO_ACCOUNTS.map((d) => (
                   <Button3D variant="ghost"
                     key={d.role}
                     type="button"
-                    onClick={() => handleDemoLogin(d.email, d.role)}
-                    disabled={isSubmitting}
+                    onClick={() => handleDemoLogin(d.id, d.role)}
+                    disabled={isSubmitting || activeDemo !== null}
                     className="!flex-col !items-start !gap-1 !p-3 text-left disabled:opacity-50"
                   >
                     <span className="block text-xs font-semibold" style={{ color: activeDemo === d.role ? "var(--accent)" : "var(--text-1)" }}>
@@ -503,6 +489,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
                   </Button3D>
                 ))}
               </div>
+              <p className="mt-4 text-[11px] leading-relaxed text-[var(--muted)]">Open a sample dashboard with targets, runs and readiness reports. Read-only access; no test traffic is sent.</p>
             </div>
           )}
         </div>

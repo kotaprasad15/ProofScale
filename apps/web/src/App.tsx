@@ -6,6 +6,7 @@ import { KillSwitchView } from "./components/KillSwitchView";
 import { Layout } from "./components/Layout";
 import { Button3D } from './components/ui/Button3D';
 import { WaveDots } from "./components/ui/WaveDots";
+import { demoUser,getDemoRole,isPublicAuthOperation,setDemoRole,workspaceFetch,type DemoRole } from './demo/session';
 import { useNotifications } from "./hooks/useNotifications";
 import { clearSessionCredentials,hasSessionCredentials,mutationHeaders,savedUser,sessionHeaders } from './utils/session';
 import { trpc } from "./utils/trpc";
@@ -289,7 +290,7 @@ function MainApp({
 
 export function App() {
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(() => {
-    return hasSessionCredentials() ? savedUser() : null;
+    return demoUser() || (hasSessionCredentials() ? savedUser() : null);
   });
 
   const [route, setRoute] = useState<RouteState>(() => parseLocationToRoute());
@@ -309,8 +310,8 @@ export function App() {
         url: import.meta.env.VITE_API_URL
           ? `${import.meta.env.VITE_API_URL.replace(/\/$/, "")}/trpc`
           : "/trpc",
-        headers: ({ opList }) => opList.some(operation => operation.type === 'mutation') ? mutationHeaders() : sessionHeaders(),
-        fetch: (url, options) => fetch(url, { ...options, credentials: 'include', signal: options?.signal || AbortSignal.timeout(20_000) })
+        headers: ({ opList }) => opList.some(operation => operation.type === 'mutation') ? mutationHeaders(opList.every(operation => isPublicAuthOperation(operation.path))) : sessionHeaders(),
+        fetch: (url, options) => workspaceFetch(url, { ...options, credentials: 'include', signal: options?.signal || AbortSignal.timeout(20_000) })
       })
     ]
   })
@@ -337,13 +338,31 @@ export function App() {
   }, []);
 
   const handleLogin = (user: SessionUser) => {
+    setDemoRole(null);
+    queryClient.clear();
     localStorage.setItem("ps_session_user", JSON.stringify(user));
     setCurrentUser(user);
     queryClient.invalidateQueries();
     navigateTo("/dashboard");
   };
 
+  const handleDemoLogin = async (role: DemoRole) => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    setDemoRole(role);
+    setCurrentUser(demoUser(role));
+    navigateTo('/dashboard');
+  };
+
   const handleLogout = async () => {
+    if (getDemoRole()) {
+      await queryClient.cancelQueries();
+      setDemoRole(null);
+      setCurrentUser(null);
+      queryClient.clear();
+      navigateTo('/signin');
+      return;
+    }
     try { await trpcClient.auth.logout.mutate(); } catch {}
     clearSessionCredentials();
     localStorage.removeItem("ps_session_user");
@@ -366,6 +385,7 @@ export function App() {
                 initialMode={route.path === "/signup" ? "signup" : "signin"}
                 onBackToHome={() => navigateTo("/home")}
                 onLogin={handleLogin}
+                onDemoLogin={handleDemoLogin}
               />
             </React.Suspense>
 </QueryClientProvider>

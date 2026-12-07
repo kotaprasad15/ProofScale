@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { trpc } from "../utils/trpc";
+import { useCallback,useEffect,useRef,useState } from "react";
+import { getDemoRole } from '../demo/session';
 import { authenticatedFetch } from "../utils/session";
+import { trpc } from "../utils/trpc";
 
 export interface InAppToast {
   id: string;
@@ -180,6 +181,7 @@ export function useNotifications(userId?: string, orgId?: string) {
 
   // Web Push Subscription Request
   const subscribeToWebPush = useCallback(async () => {
+    if (getDemoRole()) return { success: false, error: 'Browser notifications are disabled in the read-only demo.' };
     if (!isPushSupported || !("Notification" in window)) {
       return { success: false, error: "Web Push not supported in this browser." };
     }

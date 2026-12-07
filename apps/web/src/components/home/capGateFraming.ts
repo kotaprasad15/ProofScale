@@ -31,8 +31,8 @@ export function fitCapGateCamera(camera: PerspectiveCamera, width: number, heigh
   // Deriving the offset from the slot also handles ultrawide and short screens.
   camera.setViewOffset(width, height, width / 2 - (slot.x + slot.width / 2), height / 2 - (slot.y + slot.height / 2), width, height);
   camera.updateProjectionMatrix();
-  const marginX = Math.min(64, slot.width * .13);
-  const marginY = Math.min(32, slot.height * .09);
+  const marginX = Math.min(48, slot.width * .1);
+  const marginY = Math.min(24, slot.height * .07);
   const projected = new Vector3();
   const fits = (distance: number) => CAMERA_ANGLES.every(angle => {
     positionCamera(camera, distance, angle);

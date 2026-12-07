@@ -1,3 +1,4 @@
+import { getDemoRole,workspaceFetch } from '../demo/session';
 const CREDENTIALS_KEY = 'ps_session_credentials';
 
 export function saveSessionCredentials(credentials: { sessionToken: string; csrfToken: string }) {
@@ -34,7 +35,8 @@ export function sessionHeaders(): Record<string, string> {
   return headers;
 }
 
-export async function mutationHeaders(): Promise<Record<string, string>> {
+export async function mutationHeaders(realAuthentication = false): Promise<Record<string, string>> {
+  if (getDemoRole() && !realAuthentication) return {};
   const headers = sessionHeaders();
   if (headers.Authorization) return headers;
   // A legacy cookie session still needs a matching CSRF token when signing in again.
@@ -47,6 +49,7 @@ export async function mutationHeaders(): Promise<Record<string, string>> {
 }
 
 export async function authenticatedFetch(input: RequestInfo | URL, options: RequestInit = {}) {
+  if (getDemoRole()) return workspaceFetch(input, options);
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(['GET', 'HEAD', 'OPTIONS'].includes(method) ? sessionHeaders() : await mutationHeaders());
   new Headers(options.headers).forEach((value, key) => headers.set(key, value));

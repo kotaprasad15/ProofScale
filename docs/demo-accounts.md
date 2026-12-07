@@ -1,22 +1,17 @@
-# Local demo accounts
+# Demo access
 
-Run `npm run dev:demo` from the repository root, then open
-[the demo sign-in page](http://127.0.0.1:3000/signin).
+The regular /signin page always offers Org Owner and QA Tester demo buttons,
+including in production builds. One click opens a populated sample workspace
+with the existing dashboard, targets, plans, runs, reports, history and settings
+screens. No account or password is needed.
 
-The sign-in page provides two buttons:
+Demo access is read-only and clearly labeled. Its data and identity stay in the
+browser, independently of real authentication. Requests use a local sample
+transport; unknown operations and mutations are blocked rather than forwarded
+to the API. No load traffic is generated. The role survives a tab refresh.
+Exit demo returns to sign-in and clears the demo session and query cache.
+Normal sign-in continues using the existing backend authentication.
 
-| Account | Email | Access |
-| --- | --- | --- |
-| Org Owner | lead@acme.dev | Manage the demo workspace, targets, plans and reports |
-| QA Tester | qa.tester@acme.dev | Run approved plans and view reports |
-
-Both local fixture accounts use `Password123!Secure`. The buttons use the
-existing sign-in API and preserve the normal role checks.
-
-The launcher seeds `.local/ratecap-demo.sqlite` and starts the API and web app
-with demo mode enabled. It does not connect to the database configured in `.env`.
-The scheduler is disabled, and no load worker is started. Ports 3000 and 3001
-must be available. Press Ctrl+C to stop the demo.
-
-Demo buttons are restricted to the development demo mode and are excluded from
-production builds.
+The npm run dev:demo launcher remains available for developers who want an
+isolated local API and legacy fixture accounts. Public demo access does not
+require that launcher, a running API, or demo environment flags.

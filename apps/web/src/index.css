@@ -117,6 +117,10 @@
 .hold-progress.holding { transform: scaleX(1); transition: transform 1.2s linear; }
 .hold-confirm { position: absolute; z-index: 90; right: 0; bottom: calc(100% + 16px); min-width: 240px; padding: 16px; display: grid; gap: 16px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; }
 .brand-logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: -.06em; white-space: nowrap; }
+.demo-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding: 16px 20px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); }
+.demo-banner strong { color: var(--accent); font-size: 13px; font-weight: 500; }
+.demo-banner p { max-width: 640px; margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.demo-banner .button-3d { min-height: 36px; padding: 10px 14px; font-size: 11px; }
 .brand-logo svg, .brand-period { color: var(--accent); }
 .island-anchor { position: fixed; z-index: 60; top: 24px; inset-inline: 16px; display: flex; justify-content: center; pointer-events: none; }
 .island { position: relative; pointer-events: auto; display: flex; align-items: center; justify-content: center; width: max-content; max-width: 100%; padding: 8px; border: 1px solid var(--border-strong); border-radius: 32px; background: var(--surface); box-shadow: 0 8px 32px #0002; }
