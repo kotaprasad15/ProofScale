@@ -1,16 +1,17 @@
-import React, { useState } from "react";
-import { trpc } from "../../utils/trpc";
 import {
-  Bell,
-  ShieldAlert,
-  Activity,
-  Users,
-  Smartphone,
-  CheckCircle2,
-  AlertCircle,
-  Lock,
-  Loader2
+Activity,
+AlertCircle,
+Bell,
+CheckCircle2,
+Lock,
+ShieldAlert,
+Smartphone,
+Users
 } from "lucide-react";
+import { useState } from "react";
+import { trpc } from "../../utils/trpc";
+import { Button3D } from '../ui/Button3D';
+import { WaveDots } from '../ui/WaveDots';
 
 interface NotificationPreferencesViewProps {
   orgId?: string | null;
@@ -157,14 +158,14 @@ export function NotificationPreferencesView({
               Blocked in browser settings
             </span>
           ) : (
-            <button
+            <Button3D variant="primary"
               onClick={subscribeToWebPush}
               disabled={isSubscribingPush || !isPushSupported}
               className="px-3.5 py-1.5 rounded-xl bg-signal-indigo hover:bg-signal-indigo/90 text-white text-xs font-semibold shadow transition inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              {isSubscribingPush && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {isSubscribingPush && <WaveDots />}
               <span>Enable Web Push</span>
-            </button>
+            </Button3D>
           )}
         </div>
       </div>
@@ -215,7 +216,7 @@ export function NotificationPreferencesView({
             <select
               value={runPrefs.runResultFilter || "all"}
               onChange={(e) => handleFilterChange(e.target.value as any)}
-              className="bg-ink-900 border border-[var(--border)] rounded-lg px-2.5 py-1 text-xs text-text-primary focus:outline-none focus:border-signal-indigo cursor-pointer"
+              className="min-w-0 max-w-full flex-1 bg-ink-900 border border-[var(--border)] rounded-lg px-2.5 py-1 text-xs text-text-primary focus:outline-none focus:border-signal-indigo cursor-pointer"
             >
               <option value="all">All Run Results (Completions, Aborts, Shifts)</option>
               <option value="tier_change_only">Readiness Tier Shifts Only</option>

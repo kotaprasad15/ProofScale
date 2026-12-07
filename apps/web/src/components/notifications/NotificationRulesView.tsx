@@ -1,7 +1,8 @@
-import React, { useState } from "react";
-import { trpc } from "../../utils/trpc";
-import { Bell, BellOff, CheckCircle2, Loader2 } from "lucide-react";
 import { NotificationEventType } from "@proofscale/shared";
+import { Bell,BellOff,CheckCircle2 } from "lucide-react";
+import { useState } from "react";
+import { trpc } from "../../utils/trpc";
+import { WaveDots } from '../ui/WaveDots';
 
 interface NotificationRulesViewProps {
   organizationId?: string | null;
@@ -73,7 +74,7 @@ export function NotificationRulesView({ organizationId }: NotificationRulesViewP
 
       {rulesQuery.isLoading ? (
         <div className="flex items-center gap-2 text-xs text-text-muted py-4">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading rules…
+          <WaveDots /> Loading rules…
         </div>
       ) : (
         <div className="space-y-2">

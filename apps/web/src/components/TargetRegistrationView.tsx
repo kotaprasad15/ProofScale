@@ -1,20 +1,19 @@
-import React, { useState } from "react";
-import { trpc } from "../utils/trpc";
 import {
-  Target,
-  Plus,
-  ShieldCheck,
-  AlertCircle,
-  CheckCircle2,
-  Trash2,
-  X,
-  AlertTriangle,
-  Globe,
-  Activity,
-  Server,
-  ArrowRight
+Activity,
+AlertCircle,
+AlertTriangle,
+ArrowRight,
+CheckCircle2,
+Globe,
+Server,
+Target,
+Trash2,
+X
 } from "lucide-react";
-import { LoadingDots } from "./LoadingDots";
+import React,{ useState } from "react";
+import { trpc } from "../utils/trpc";
+import { Button3D } from './ui/Button3D';
+import { WaveDots } from "./ui/WaveDots";
 
 interface TargetRegistrationViewProps {
   projectId: string;
@@ -294,16 +293,16 @@ export function TargetRegistrationView({ projectId }: TargetRegistrationViewProp
             )}
 
             {step < 2 ? (
-              <button
+              <Button3D variant="primary"
                 type="button"
                 onClick={handleNext}
                 className="flex-1 py-2 rounded-xl text-xs font-semibold bg-signal-indigo hover:bg-signal-indigo-hover text-white transition cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              </Button3D>
             ) : (
-              <button
+              <Button3D variant="primary"
                 type="submit"
                 disabled={createTargetMutation.isPending || !authAcknowledged}
                 className="flex-1 py-2 rounded-xl text-xs font-semibold bg-signal-indigo hover:bg-signal-indigo-hover text-white transition cursor-pointer disabled:opacity-50"
@@ -311,7 +310,7 @@ export function TargetRegistrationView({ projectId }: TargetRegistrationViewProp
                 {createTargetMutation.isPending
                   ? "Validating & Registering..."
                   : "Register Target Endpoint"}
-              </button>
+              </Button3D>
             )}
           </div>
         </form>
@@ -331,7 +330,7 @@ export function TargetRegistrationView({ projectId }: TargetRegistrationViewProp
 
         {targetsQuery.isLoading ? (
           <div className="p-8 flex justify-center">
-            <LoadingDots size="sm" label="Loading target endpoints..." />
+            <WaveDots size="sm" label="Loading target endpoints..." />
           </div>
         ) : targetsQuery.data?.length === 0 ? (
           <div className="text-xs text-text-muted font-mono py-8 text-center space-y-2">
@@ -430,14 +429,14 @@ export function TargetRegistrationView({ projectId }: TargetRegistrationViewProp
               >
                 Cancel
               </button>
-              <button
+              <Button3D variant="danger"
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={deleteTargetMutation.isPending}
                 className="flex-1 py-2 rounded-xl text-xs font-semibold bg-signal-rose hover:bg-signal-rose/90 text-white transition cursor-pointer"
               >
                 {deleteTargetMutation.isPending ? "Removing..." : "Confirm Removal"}
-              </button>
+              </Button3D>
             </div>
           </div>
         </div>

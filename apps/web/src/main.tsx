@@ -1,7 +1,10 @@
-import React, { Component, ErrorInfo, ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
+import React,{ Component,ErrorInfo,ReactNode } from "react";
 import ReactDOM from "react-dom/client";
-import { App } from "./App";
+import { ThemeProvider } from "./components/home/ThemeContext";
+import { AppLoading } from "./components/ui/WaveDots";
 import "./index.css";
+const App = React.lazy(() => import("./App").then(module => ({ default: module.App })));
 
 interface Props {
   children: ReactNode;
@@ -35,8 +38,8 @@ class RootErrorBoundary extends Component<Props, State> {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "#0A0E16",
-          color: "#F4F6FB",
+          background: "var(--bg)",
+          color: "var(--text)",
           fontFamily: "Space Grotesk, sans-serif",
           padding: "2rem",
           textAlign: "center"
@@ -45,23 +48,23 @@ class RootErrorBoundary extends Component<Props, State> {
             maxWidth: "500px",
             padding: "2rem",
             borderRadius: "1rem",
-            background: "#10151F",
-            border: "1px solid rgba(255,255,255,0.1)",
+            background: "var(--surface)",
+            border: "1px solid var(--border)",
             boxShadow: "0 20px 40px rgba(0,0,0,0.5)"
           }}>
-            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.75rem", color: "#5B5FEF" }}>
+            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.75rem", color: "var(--accent)" }}>
               Ratecap
             </h1>
-            <p style={{ fontSize: "0.9rem", color: "#8E95A5", marginBottom: "1.5rem", lineHeight: 1.6 }}>
+            <p style={{ fontSize: "0.9rem", color: "var(--muted)", marginBottom: "1.5rem", lineHeight: 1.6 }}>
               A client runtime error was intercepted. You can reload the page or return to the main dashboard.
             </p>
             {this.state.error && (
               <pre style={{
                 fontSize: "0.75rem",
-                background: "rgba(0,0,0,0.4)",
+                background: "var(--bg)",
                 padding: "0.75rem",
                 borderRadius: "0.5rem",
-                color: "#F2586B",
+                color: "var(--text)",
                 overflowX: "auto",
                 marginBottom: "1.5rem",
                 textAlign: "left"
@@ -74,8 +77,8 @@ class RootErrorBoundary extends Component<Props, State> {
               style={{
                 padding: "0.6rem 1.4rem",
                 borderRadius: "0.5rem",
-                background: "#5B5FEF",
-                color: "#FFFFFF",
+                background: "var(--accent)",
+                color: "var(--accent-ink)",
                 border: "none",
                 fontWeight: 600,
                 cursor: "pointer",
@@ -96,7 +99,7 @@ class RootErrorBoundary extends Component<Props, State> {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <RootErrorBoundary>
-      <App />
+      <ThemeProvider><MotionConfig reducedMotion="user"><React.Suspense fallback={<AppLoading />}><App /></React.Suspense></MotionConfig></ThemeProvider>
     </RootErrorBoundary>
   </React.StrictMode>
 );

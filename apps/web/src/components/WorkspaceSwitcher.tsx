@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Building2, ChevronDown, Check } from "lucide-react";
+import { Building2,Check,ChevronDown } from "lucide-react";
+import { useState } from "react";
 
 interface WorkspaceSwitcherProps {
   organizations: Array<{ id: string; name: string; slug: string; role: string }>;
@@ -21,7 +21,7 @@ export function WorkspaceSwitcher({
   const getRoleBadge = (role?: string | null) => {
     switch (role) {
       case "owner":
-        return <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">Owner</span>;
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-surface-raised text-text-muted border border-border">Owner</span>;
       case "admin":
         return <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-signal-indigo-soft text-signal-indigo border border-signal-indigo/30">Admin</span>;
       case "tester":
@@ -45,7 +45,7 @@ export function WorkspaceSwitcher({
           </div>
           <div className="text-left truncate">
             <span className="text-xs font-bold text-text-primary block truncate">
-              {activeOrg?.name || "Acme Engineering Corp"}
+              {activeOrg?.name || "Select workspace"}
             </span>
           </div>
         </div>
@@ -58,7 +58,7 @@ export function WorkspaceSwitcher({
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute left-0 right-0 top-full mt-2 rounded-2xl bg-[var(--color-surface)] border border-[var(--border-strong)] shadow-2xl p-2 z-50 space-y-1 backdrop-blur-xl">
+          <div className="absolute left-0 right-0 top-full mt-2 rounded-2xl bg-[var(--surface)] border border-[var(--border-strong)] shadow-2xl p-2 z-50 space-y-1 backdrop-blur-xl">
             <span className="px-3 py-1.5 text-[10px] font-mono font-bold text-text-muted uppercase tracking-wider block">
               Organizations
             </span>

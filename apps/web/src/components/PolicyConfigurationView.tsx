@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import { Shield } from "lucide-react";
+import { useState } from "react";
 import { trpc } from "../utils/trpc";
-import { Shield, Plus, CheckCircle2, AlertTriangle, Play, RefreshCcw } from "lucide-react";
-import { LoadingDots } from "./LoadingDots";
-import { ReadinessPolicy } from "@proofscale/shared";
+import { Button3D } from './ui/Button3D';
+import { WaveDots } from "./ui/WaveDots";
 
 interface PolicyConfigurationViewProps {
   projectId: string;
@@ -19,7 +19,7 @@ export function PolicyConfigurationView({ projectId, testPlanId }: PolicyConfigu
 
   const policiesQuery = trpc.policies.list.useQuery({ projectId, testPlanId });
   const activePolicyQuery = trpc.policies.getActive.useQuery({ testPlanId });
-  
+
   const createDraftMutation = trpc.policies.createDraft.useMutation();
   const activateMutation = trpc.policies.activateVersion.useMutation();
 
@@ -52,7 +52,7 @@ export function PolicyConfigurationView({ projectId, testPlanId }: PolicyConfigu
     }
   };
 
-  if (policiesQuery.isLoading) return <LoadingDots size="sm" />;
+  if (policiesQuery.isLoading) return <WaveDots size="sm" />;
 
   const policies = policiesQuery.data || [];
 
@@ -75,8 +75,8 @@ export function PolicyConfigurationView({ projectId, testPlanId }: PolicyConfigu
         <div className="p-4 rounded-xl border border-signal-indigo/20 bg-signal-indigo/5 space-y-3 text-xs">
           <div>
             <label className="block mb-1 font-mono text-text-muted">Policy Name</label>
-            <input 
-              value={draftName} 
+            <input
+              value={draftName}
               onChange={e => setDraftName(e.target.value)}
               className="w-full p-2 rounded-lg bg-ink-900 border border-[var(--border)] text-text-primary"
               placeholder="e.g. Strict Production Policy"
@@ -85,46 +85,46 @@ export function PolicyConfigurationView({ projectId, testPlanId }: PolicyConfigu
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block mb-1 font-mono text-text-muted">Min Score</label>
-              <input 
+              <input
                 type="number"
-                value={minScore} 
+                value={minScore}
                 onChange={e => setMinScore(Number(e.target.value))}
                 className="w-full p-2 rounded-lg bg-ink-900 border border-[var(--border)] text-text-primary"
               />
             </div>
             <div>
               <label className="block mb-1 font-mono text-text-muted">Max p95 (ms)</label>
-              <input 
+              <input
                 type="number"
-                value={maxP95} 
+                value={maxP95}
                 onChange={e => setMaxP95(Number(e.target.value))}
                 className="w-full p-2 rounded-lg bg-ink-900 border border-[var(--border)] text-text-primary"
               />
             </div>
             <div>
               <label className="block mb-1 font-mono text-text-muted">Max Error Rate (%)</label>
-              <input 
+              <input
                 type="number"
-                value={maxError} 
+                value={maxError}
                 onChange={e => setMaxError(Number(e.target.value))}
                 className="w-full p-2 rounded-lg bg-ink-900 border border-[var(--border)] text-text-primary"
               />
             </div>
             <div className="flex items-center gap-2 mt-6">
-              <input 
+              <input
                 type="checkbox"
-                checked={failOnHardCap} 
+                checked={failOnHardCap}
                 onChange={e => setFailOnHardCap(e.target.checked)}
               />
               <span className="font-mono text-text-muted">Fail on Hard Cap</span>
             </div>
           </div>
-          <button 
+          <Button3D variant="primary"
             onClick={handleCreateDraft}
             className="w-full mt-2 py-2 bg-signal-indigo text-white rounded-lg font-semibold"
           >
             Save Draft
-          </button>
+          </Button3D>
         </div>
       )}
 
@@ -149,7 +149,7 @@ export function PolicyConfigurationView({ projectId, testPlanId }: PolicyConfigu
                 </div>
               </div>
               {p.status === "draft" && (
-                <button 
+                <button
                   onClick={() => handleActivate(p.id)}
                   className="px-3 py-1.5 bg-signal-indigo/20 text-signal-indigo rounded-lg text-xs font-semibold"
                 >

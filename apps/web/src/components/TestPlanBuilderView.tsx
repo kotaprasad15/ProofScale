@@ -1,27 +1,26 @@
-import React, { useState, useEffect } from "react";
+import { PlanEnvironment,TEST_EXEC_LIMITS,TestPlan,TestRequest } from "@proofscale/shared";
 import {
-  Plus,
-  Trash2,
-  Edit3,
-  Shield,
-  ShieldCheck,
-  Play,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  ArrowUp,
-  ArrowDown,
-  X,
-  RotateCcw,
-  Globe,
-  Layers,
-  Clock,
-  Zap,
-  Activity
+AlertTriangle,
+ArrowDown,
+ArrowRight,
+ArrowUp,
+CheckCircle2,
+Edit3,
+Globe,
+Layers,
+Play,
+Plus,
+RotateCcw,
+Shield,
+ShieldCheck,
+Trash2,
+X,
+Zap
 } from "lucide-react";
-import { TestPlan, TestRequest, TEST_EXEC_LIMITS, PlanEnvironment } from "@proofscale/shared";
-import { LoadingDots } from "./LoadingDots";
+import React,{ useEffect,useState } from "react";
 import { testExecApi } from "../utils/api";
+import { Button3D } from './ui/Button3D';
+import { WaveDots } from "./ui/WaveDots";
 
 interface TestPlanBuilderViewProps {
   projectId: string;
@@ -507,13 +506,13 @@ export function TestPlanBuilderView({
             </div>
 
             <div className="flex justify-end pt-4 border-t border-[var(--border)]">
-              <button
+              <Button3D variant="primary"
                 onClick={() => setActiveStep(1)}
                 className="px-5 py-2 rounded-xl text-xs font-semibold bg-signal-indigo hover:bg-signal-indigo-hover text-white transition cursor-pointer flex items-center gap-2"
               >
                 <span>Continue to Requests</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              </Button3D>
             </div>
           </div>
         )}
@@ -673,13 +672,13 @@ export function TestPlanBuilderView({
               >
                 Back
               </button>
-              <button
+              <Button3D variant="primary"
                 onClick={() => setActiveStep(2)}
                 className="px-5 py-2 rounded-xl text-xs font-semibold bg-signal-indigo hover:bg-signal-indigo-hover text-white transition cursor-pointer flex items-center gap-2"
               >
                 <span>Continue to Workload & SLA</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              </Button3D>
             </div>
           </div>
         )}
@@ -790,13 +789,13 @@ export function TestPlanBuilderView({
               >
                 Back
               </button>
-              <button
+              <Button3D variant="primary"
                 onClick={() => setActiveStep(3)}
                 className="px-5 py-2 rounded-xl text-xs font-semibold bg-signal-indigo hover:bg-signal-indigo-hover text-white transition cursor-pointer flex items-center gap-2"
               >
                 <span>Review & Dispatch</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              </Button3D>
             </div>
           </div>
         )}
@@ -885,7 +884,7 @@ export function TestPlanBuilderView({
                   </button>
                 )}
 
-                <button
+                <Button3D variant="primary"
                   type="button"
                   onClick={handleStartRun}
                   disabled={saving}
@@ -893,7 +892,7 @@ export function TestPlanBuilderView({
                 >
                   <Play className="w-3.5 h-3.5 fill-white" />
                   <span>Save & Start Run</span>
-                </button>
+                </Button3D>
               </div>
             </div>
           </div>
@@ -914,7 +913,7 @@ export function TestPlanBuilderView({
 
         {plansLoading ? (
           <div className="p-8 flex justify-center">
-            <LoadingDots size="sm" label="Loading test plans..." />
+            <WaveDots size="sm" label="Loading test plans..." />
           </div>
         ) : plans.length === 0 ? (
           <div className="text-xs text-text-muted font-mono py-8 text-center">
@@ -962,7 +961,7 @@ export function TestPlanBuilderView({
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
-                  <button
+                  <Button3D variant="primary"
                     onClick={() => handleRunExistingPlan(plan)}
                     disabled={plan.status !== "approved"}
                     title={plan.status !== "approved" ? "Only approved plans can run" : "Start run"}
@@ -970,7 +969,7 @@ export function TestPlanBuilderView({
                   >
                     <Play className="w-3 h-3 fill-white" />
                     <span>Run</span>
-                  </button>
+                  </Button3D>
                 </div>
               </div>
             ))}
@@ -1016,12 +1015,12 @@ export function TestPlanBuilderView({
               >
                 Cancel
               </button>
-              <button
+              <Button3D variant="danger"
                 onClick={handleConfirmDeletePlan}
                 className="flex-1 py-2 rounded-xl text-xs font-semibold bg-signal-rose hover:bg-signal-rose/90 text-white transition cursor-pointer"
               >
                 Remove Plan
-              </button>
+              </Button3D>
             </div>
           </div>
         </div>

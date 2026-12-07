@@ -1,23 +1,22 @@
-import React, { useEffect, useState } from "react";
-import { trpc } from "../utils/trpc";
-import { FileText, Download, Share2, AlertTriangle, CheckCircle2, Copy, X, ShieldOff, Clock, ArrowLeft, Globe, ListOrdered, Users } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { ScoreRing, SkeletonPanel } from "../motion";
+import { RunProgress,TestPlan,TestRunResult } from "@proofscale/shared";
+import { Activity as _ActivityIcon,ArrowLeft,CheckCircle2,Clock,Copy,Download,Globe,ListOrdered,Share2,ShieldOff,Users,X } from "lucide-react";
+import { useEffect,useState } from "react";
+import { Bar,BarChart,Cell,ResponsiveContainer,Tooltip,XAxis,YAxis } from "recharts";
+import { ScoreRing,SkeletonPanel } from "../motion";
 import { Skeleton } from "../motion/Skeleton";
-import { Activity as _ActivityIcon } from "lucide-react";
-import { TestRunResult, TestPlan, RunProgress } from "@proofscale/shared";
 import { testExecApi } from "../utils/api";
+import { trpc } from "../utils/trpc";
+import { CategoryBreakdown } from './dashboard/CategoryBreakdown';
+import { trackShare } from "./dashboard/shareState";
+import { Button3D } from './ui/Button3D';
+import { Modal } from './ui/Modal';
 const Activity = _ActivityIcon;
 
 function scoreColor(score: number): string {
-  if (score >= 90) return "#2FD4A6";
-  if (score >= 75) return "#F0A63A";
-  return "#F2586B";
-}
-
-/* Radial gauge replaced by the shared motion-layer ScoreRing (gradient + glow + draw animation). */
-function RadialGauge({ score }: { score: number }) {
-  return null;
+  if (score >= 90) return 'var(--ok)';
+  if (score >= 75) return 'var(--warn)';
+  if (score >= 50) return 'var(--investigate)';
+  return 'var(--bad)';
 }
 
 interface ReportDetailViewProps {
@@ -65,7 +64,7 @@ function ServerSideRunReport({ runId }: { runId: string }) {
         <div>
           <h3 className="text-base font-semibold text-text-primary">Server-Side Execution Report</h3>
           <p className="text-xs text-text-muted font-mono mt-0.5">
-            Executed by the ProofScale Node.js worker — all samples recorded server-side
+            Executed by the Ratecap Node.js worker — all samples recorded server-side
           </p>
         </div>
         <span
@@ -77,7 +76,6 @@ function ServerSideRunReport({ runId }: { runId: string }) {
         </span>
       </div>
 
-r
       {/* Envelope provenance: exact conditions the results are valid for */}
       {env && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono">
@@ -119,7 +117,7 @@ r
           { label: "Successful", value: r.successfulRequests },
           { label: "Failed", value: r.failedRequests },
           { label: "RPS", value: r.requestsPerSecond },
-          { label: "Error Rate", value: `${r.errorRatePercent}%` },
+          { label: "Error Rate", value: `${r.errorRatePercent.toFixed(2)}%` },
           { label: "Duration", value: `${r.durationSeconds}s` }
         ].map(m => (
           <div key={m.label} className="p-3 rounded-xl bg-ink-950/80 border border-white/[0.06]">
@@ -139,17 +137,17 @@ r
               { name: "p99", value: r.p99LatencyMs }
             ]}
           >
-            <XAxis dataKey="name" stroke="#8D96AC" fontSize={11} />
-            <YAxis stroke="#8D96AC" fontSize={11} />
+            <XAxis dataKey="name" stroke="var(--muted)" fontSize={11} />
+            <YAxis stroke="var(--muted)" fontSize={11} />
             <Tooltip
-              contentStyle={{ backgroundColor: "#10151F", borderColor: "rgba(255,255,255,0.1)", borderRadius: "12px" }}
-              itemStyle={{ color: "#F3F5FA" }}
+              contentStyle={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", borderRadius: "12px" }}
+              itemStyle={{ color: "var(--text)" }}
               formatter={(v: any) => [`${v} ms`, "latency"]}
             />
-            <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-              <Cell fill="#2FD4A6" />
-              <Cell fill="#F0A63A" />
-              <Cell fill="#F2586B" />
+            <Bar isAnimationActive={false} dataKey="value" radius={[6, 6, 0, 0]}>
+              <Cell fill="var(--accent)" />
+              <Cell fill="var(--accent)" />
+              <Cell fill="var(--accent)" />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -171,7 +169,7 @@ r
             <span className="text-text-primary font-semibold capitalize">{label}</span>
             <span className="flex items-center gap-3">
               <span className="text-text-muted">
-                actual <strong className="text-text-primary">{check.actual}</strong>
+                actual <strong className="text-text-primary">{Number(check.actual.toFixed(2))}</strong>
                 {check.limit !== undefined && (
                   <>
                     {" "}
@@ -278,6 +276,7 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
       const res = await createShareMutation.mutateAsync({ runId, expiresInDays: 3 });
       setShareToken(`${window.location.origin}/share/${res.rawToken}`);
       setShareId(res.shareId);
+      trackShare({ runId, id: res.shareId, expiresAt: res.expiresAt });
       setExpiresAt(res.expiresAt);
       setShowShareModal(true);
     } catch (err: any) {
@@ -289,6 +288,7 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
     if (!shareId) return;
     try {
       await revokeShareMutation.mutateAsync({ shareId });
+      if (expiresAt) trackShare({ runId, id: shareId, expiresAt, revokedAt: new Date().toISOString() });
       setShareToken(null);
       setShareId(null);
       setExpiresAt(null);
@@ -307,10 +307,9 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
   };
 
   const chartData = [
-    { name: "p50", value: metrics?.latencyPercentiles?.p50 || 0 },
-    { name: "p90", value: metrics?.latencyPercentiles?.p90 || 0 },
-    { name: "p95", value: metrics?.latencyPercentiles?.p95 || 0 },
-    { name: "p99", value: metrics?.latencyPercentiles?.p99 || 0 }
+    { name: "p50", value: metrics?.p50Ms ?? null },
+    { name: "p95", value: metrics?.p95Ms ?? null },
+    { name: "p99", value: metrics?.p99Ms ?? null }
   ];
 
   return (
@@ -318,41 +317,41 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
       {/* Top Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
         {onBack && (
-          <button
+          <Button3D variant="ghost"
             onClick={onBack}
             className="btn-glass-secondary text-xs py-2 px-3.5 cursor-pointer flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Comparison</span>
-          </button>
+          </Button3D>
         )}
 
-        <div className="flex items-center space-x-2">
-          <button
+        <div className="flex flex-wrap items-center gap-3">
+          <Button3D variant="ghost"
             onClick={handleDownloadMarkdown}
             className="btn-glass-secondary text-xs py-2 px-3 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Markdown</span>
-          </button>
+          </Button3D>
 
-          <button
+          <Button3D variant="ghost"
             onClick={handleDownloadJson}
             className="btn-glass-secondary text-xs py-2 px-3 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
             <span>JSON</span>
-          </button>
+          </Button3D>
 
-          <button
+          <Button3D variant="primary"
             onClick={handleGenerateShare}
             className="btn-solid-primary text-xs py-2 px-3.5 cursor-pointer"
           >
             <Share2 className="h-3.5 w-3.5" />
             <span>Share Report</span>
-          </button>
+          </Button3D>
 
-          <button
+          <Button3D variant="ghost"
             onClick={async () => {
               if (confirm("Are you sure you want to promote this run as the active baseline for this test plan?")) {
                 try {
@@ -368,20 +367,20 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>Promote as Baseline</span>
-          </button>
+          </Button3D>
         </div>
       </div>
 
       {/* Score Banner HUD */}
       <div className="glass-panel p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-1 text-center md:text-left">
-          <div className="flex items-center justify-center md:justify-start space-x-2">
-            <h2 className="text-2xl font-bold text-text-primary tracking-tight">{plan.name}</h2>
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+            <h1 className="text-2xl font-bold text-text-primary tracking-tight">{plan.name}</h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-signal-indigo-soft text-signal-indigo border border-signal-indigo/30">
               {plan.profile}
             </span>
           </div>
-          <p className="text-xs text-text-muted font-mono">
+          <p className="text-xs text-text-muted font-mono break-all">
             Target: {target.baseUrl} · Evaluated with Scoring Engine: {plan.scoringVersion}
           </p>
         </div>
@@ -390,7 +389,7 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
           <ScoreRing score={run.score ?? 0} size={150} label="Readiness" />
           <div className="text-center md:text-right">
             <span className="text-[10px] uppercase font-mono text-[var(--text-2)] font-bold">Overall Score</span>
-            <div className="text-3xl sm:text-4xl font-black font-mono tracking-tight" style={{ color: scoreColor(run.score ?? 0) }}>
+            <div className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-text-primary">
               {run.score} <span className="text-lg text-[var(--text-3)]">/ 100</span>
             </div>
             <div className="text-xs font-bold font-mono capitalize" style={{ color: scoreColor(run.score ?? 0) }}>{run.readinessLabel}</div>
@@ -399,10 +398,10 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
       </div>
 
       {policySnapshot && (
-        <div className="glass-panel p-6 sm:p-8 space-y-6 border-l-4" style={{ borderColor: policySnapshot.result === "pass" ? "#2FD4A6" : policySnapshot.result === "fail" ? "#F2586B" : "#F0A63A" }}>
+        <div className="glass-panel p-6 sm:p-8 space-y-6 border-l-4" style={{ borderColor: policySnapshot.result === "pass" ? "var(--accent)" : policySnapshot.result === "fail" ? "var(--text)" : "var(--muted)" }}>
           <div>
             <h3 className="text-base font-semibold text-text-primary">Policy Evaluation Result</h3>
-            <div className="text-xs font-mono mt-1" style={{ color: policySnapshot.result === "pass" ? "#2FD4A6" : policySnapshot.result === "fail" ? "#F2586B" : "#F0A63A" }}>
+            <div className="text-xs font-mono mt-1" style={{ color: policySnapshot.result === "pass" ? "var(--accent)" : policySnapshot.result === "fail" ? "var(--text)" : "var(--muted)" }}>
               Status: {policySnapshot.result.toUpperCase()}
             </div>
           </div>
@@ -417,7 +416,7 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
                       <div className="text-xs font-semibold text-text-primary">{rule.key}</div>
                       <div className="text-[10px] text-text-muted font-mono mt-1">{rule.message}</div>
                     </div>
-                    <span className="text-[10px] uppercase font-mono font-bold px-2 py-1 rounded-full" style={{ backgroundColor: rule.status === "pass" ? "#2FD4A622" : rule.status === "fail" ? "#F2586B22" : "#8D96AC22", color: rule.status === "pass" ? "#2FD4A6" : rule.status === "fail" ? "#F2586B" : "#8D96AC" }}>
+                    <span className="text-[10px] uppercase font-mono font-bold px-2 py-1 rounded-full" style={{ backgroundColor: rule.status === "pass" ? "var(--surface-raised)" : rule.status === "fail" ? "var(--surface-raised)" : "var(--surface-raised)", color: rule.status === "pass" ? "var(--accent)" : rule.status === "fail" ? "var(--text)" : "var(--muted)" }}>
                       {rule.status}
                     </span>
                   </div>
@@ -435,7 +434,7 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
                 <div className="p-4 space-y-3 rounded-lg bg-[var(--white-fill-sm)] border border-[var(--border)] text-xs font-mono">
                   <div className="flex justify-between pb-2 border-b border-[var(--border)]">
                     <span className="text-text-muted">Regression Status:</span>
-                    <span className="font-bold" style={{ color: policySnapshot.baselineComparison.regressionStatus === "improved" ? "#2FD4A6" : policySnapshot.baselineComparison.regressionStatus === "regressed" ? "#F2586B" : "#F0A63A" }}>
+                    <span className="font-bold" style={{ color: policySnapshot.baselineComparison.regressionStatus === "improved" ? "var(--accent)" : policySnapshot.baselineComparison.regressionStatus === "regressed" ? "var(--text)" : "var(--muted)" }}>
                       {policySnapshot.baselineComparison.regressionStatus.toUpperCase()}
                     </span>
                   </div>
@@ -467,42 +466,7 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
       {/* Server-side execution report (v2 worker runs) */}
       {isServerSideRun && <ServerSideRunReport runId={runId} />}
 
-
-      {/* 5-Category Weighted Breakdown (mirrors the Methodology page) */}
-      {sb && (
-        <div className="glass-panel p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-            <h3 className="text-sm font-semibold text-text-primary">Weighted Readiness Breakdown</h3>
-            <span className="font-mono text-[10px] text-text-muted uppercase tracking-wider">Scoring engine v1.4</span>
-          </div>
-          {[
-            { label: "Reliability & Errors", weight: "30%", score: sb.reliability, color: "#2FD4A6" },
-            { label: "Latency Percentiles", weight: "25%", score: sb.latency, color: "#5B5FEF" },
-            { label: "Capacity Behavior", weight: "20%", score: sb.capacityBehavior, color: "#8D96AC" },
-            { label: "Stability & Jitter", weight: "15%", score: sb.stability, color: "#F0A63A" },
-            { label: "Readiness Hygiene", weight: "10%", score: sb.hygiene, color: "#5C6478" }
-          ].map(cat => (
-            <div key={cat.label}>
-              <div className="flex items-baseline justify-between mb-1.5">
-                <span className="text-sm font-semibold text-text-primary">
-                  {cat.label} <span className="text-[10px] font-mono text-text-muted">({cat.weight})</span>
-                </span>
-                <span className="font-mono text-sm font-bold text-text-primary">{cat.score}</span>
-              </div>
-              <div className="weight-bar-track">
-                <div
-                  className="weight-bar-fill"
-                  style={{
-                    width: `${cat.score}%`,
-                    background: `linear-gradient(90deg, ${cat.color}66, ${cat.color})`,
-                    transition: "width 0.8s cubic-bezier(0.22, 1, 0.36, 1)"
-                  }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {sb && <CategoryBreakdown categories={sb.categories} />}
 
       {/* Latency & Key Metrics Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -511,15 +475,15 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
-                <XAxis dataKey="name" stroke="#8D96AC" fontSize={11} />
-                <YAxis stroke="#8D96AC" fontSize={11} />
+                <XAxis dataKey="name" stroke="var(--muted)" fontSize={11} />
+                <YAxis stroke="var(--muted)" fontSize={11} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: "#10151F", borderColor: "rgba(255,255,255,0.1)", borderRadius: "12px" }}
-                  itemStyle={{ color: "#F3F5FA" }}
+                  contentStyle={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", borderRadius: "12px" }}
+                  itemStyle={{ color: "var(--text)" }}
                 />
-                <Bar dataKey="value" fill="#5B5FEF" radius={[6, 6, 0, 0]}>
+                <Bar isAnimationActive={false} dataKey="value" fill="var(--accent)" radius={[6, 6, 0, 0]}>
                   {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={index === 3 ? "#F2586B" : index === 2 ? "#F0A63A" : "#2FD4A6"} />
+                    <Cell key={`cell-${index}`} fill="var(--accent)" />
                   ))}
                 </Bar>
               </BarChart>
@@ -542,11 +506,11 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
             </div>
             <div className="py-2.5 flex justify-between">
               <span className="text-text-muted">Sustained RPS:</span>
-              <span className="text-text-primary font-bold">{metrics?.requestsPerSecond?.toFixed(1) || 0} req/s</span>
+              <span className="text-text-primary font-bold">{metrics?.throughputRps?.toFixed(1) ?? '—'} req/s</span>
             </div>
             <div className="py-2.5 flex justify-between">
               <span className="text-text-muted">p95 Latency:</span>
-              <span className="text-signal-indigo font-bold">{metrics?.latencyPercentiles?.p95 || 0} ms</span>
+              <span className="text-signal-indigo font-bold">{metrics?.p95Ms ?? '—'} ms</span>
             </div>
           </div>
         </div>
@@ -617,17 +581,13 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
 
       {/* Share Modal */}
       {showShareModal && (
-        <div
-          className="modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowShareModal(false);
-          }}
-        >
-          <div className="modal-panel max-w-md w-full p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <Modal label="Public report link" onClose={() => setShowShareModal(false)}>
+          <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="font-bold text-text-primary text-base">Public Report Link</h3>
               <button
                 type="button"
+                aria-label="Close share dialog"
                 onClick={() => setShowShareModal(false)}
                 className="text-text-muted hover:text-text-primary p-1 rounded-lg hover:bg-[var(--white-fill-sm)] transition cursor-pointer"
               >
@@ -641,13 +601,13 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
 
             <div className="p-3 rounded-xl bg-ink-950 border border-[var(--border)] flex items-center justify-between">
               <span className="text-xs font-mono text-signal-indigo truncate mr-2">{shareToken}</span>
-              <button
+              <Button3D variant="primary"
                 onClick={copyShareLink}
                 className="px-3 py-1.5 bg-signal-indigo hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shrink-0 flex items-center space-x-1 cursor-pointer"
               >
                 {copied ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copied ? "Copied!" : "Copy"}</span>
-              </button>
+              </Button3D>
             </div>
 
             <div className="flex items-center justify-between text-[11px] font-mono text-text-muted">
@@ -661,7 +621,7 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
               </span>
             </div>
 
-            <button
+            <Button3D variant="danger"
               type="button"
               onClick={handleRevokeShare}
               disabled={revokeShareMutation.isPending}
@@ -669,9 +629,9 @@ export function ReportDetailView({ runId, onBack }: ReportDetailViewProps) {
             >
               <ShieldOff className="w-4 h-4" />
               <span>Revoke share link now</span>
-            </button>
+            </Button3D>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ArrowLeft, Lock, Mail, AlertTriangle, CheckCircle2, User, ShieldCheck } from "lucide-react";
-import { trpc } from "../utils/trpc";
+import { AnimatePresence,motion } from "framer-motion";
+import { AlertTriangle,ArrowLeft,ArrowRight,CheckCircle2,Lock,Mail,ShieldCheck,User } from "lucide-react";
+import React,{ useEffect,useState } from "react";
+import { DURATION,EASE } from "../motion";
+import { ThemeToggle } from "../motion/ThemeToggle";
 import { saveSessionCredentials } from "../utils/session";
-import { DURATION, EASE } from "../motion";
+import { trpc } from "../utils/trpc";
+import { Button3D } from './ui/Button3D';
+import { WaveDots } from './ui/WaveDots';
 
 interface LoginViewProps {
   onLogin: (user: { id: string; email: string; organizationId?: string }) => void;
@@ -137,7 +140,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
         }
         return;
       }
-      
+
       if (mode === "reset_password") {
         if (!resetToken.trim()) {
           setErrorMsg("Reset token is required.");
@@ -151,7 +154,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
           setErrorMsg("Passwords do not match.");
           return;
         }
-        
+
         const res = await completeResetMutation.mutateAsync({ token: resetToken, newPassword: password });
         if (res.success) {
           setMode("signin");
@@ -225,6 +228,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
       className="min-h-screen flex items-center justify-center p-4 sm:p-8 relative"
       style={{ background: "transparent" }}
     >
+      <div className="public-theme-tools"><ThemeToggle /></div>
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-0 glass overflow-hidden relative z-10">
         {/* Left brand rail */}
         <div
@@ -291,7 +295,7 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
                   aria-selected={mode === modeOption}
                   onClick={() => handleToggleMode(modeOption)}
                   className={`relative flex-1 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                    mode === modeOption ? "text-white" : "text-[var(--text-2)] hover:text-[var(--text-1)]"
+                    mode === modeOption ? "text-[var(--accent-ink)]" : "text-[var(--text-2)] hover:text-[var(--text-1)]"
                   }`}
                 >
                   {mode === modeOption && (
@@ -330,9 +334,9 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
             <AnimatePresence mode="popLayout" initial={false}>
               {isSignUp && (
                 <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: DURATION.fast, ease: EASE.out }}
                 >
                   <label htmlFor="auth-display-name" className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
@@ -410,9 +414,9 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
             <AnimatePresence mode="popLayout" initial={false}>
               {(isSignUp || mode === "reset_password") && (
                 <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: DURATION.fast, ease: EASE.out }}
                 >
                   <label htmlFor="auth-confirm-password" className="block font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-1.5">
@@ -460,24 +464,20 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
             </AnimatePresence>
 
             {resetRequested && <p role="status" className="text-sm text-[var(--text-1)]">If an account exists for this email, a password reset link will be sent. Check your inbox.</p>}
-            <button
+            <Button3D variant="primary"
               type="submit"
               disabled={isSubmitting}
               className="btn-primary w-full !py-3 justify-center"
             >
                 {isSubmitting ? (
-                  <motion.span
-                    className="w-4 h-4 rounded-full border-2 border-white/40 border-t-white"
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 0.7, repeat: Infinity, ease: "linear" }}
-                  />
+                  <WaveDots label="Signing in…" />
                 ) : (
                   <>
                     {mode === "forgot_password" ? "Request Reset" : mode === "reset_password" ? "Reset Password" : isSignUp ? "Create Account" : "Sign In"}
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
-            </button>
+            </Button3D>
           </motion.form>
 
           {import.meta.env.MODE === 'development' && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true' && mode !== "forgot_password" && mode !== "reset_password" && (

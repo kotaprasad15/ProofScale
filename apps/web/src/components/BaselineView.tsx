@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import { Flag } from "lucide-react";
 import { trpc } from "../utils/trpc";
-import { Target, Flag, Play } from "lucide-react";
-import { LoadingDots } from "./LoadingDots";
+import { WaveDots } from "./ui/WaveDots";
 
 interface BaselineViewProps {
   testPlanId: string;
@@ -20,7 +19,7 @@ export function BaselineView({ testPlanId }: BaselineViewProps) {
     }
   };
 
-  if (baselineQuery.isLoading) return <LoadingDots size="sm" />;
+  if (baselineQuery.isLoading) return <WaveDots size="sm" />;
 
   const baseline = baselineQuery.data;
 
@@ -43,7 +42,7 @@ export function BaselineView({ testPlanId }: BaselineViewProps) {
             <span className="text-xs font-semibold text-text-primary">Run: {baseline.runId.slice(0, 12)}...</span>
             <span className="text-[10px] font-mono text-text-muted">Promoted {new Date(baseline.promotedAt).toLocaleDateString()}</span>
           </div>
-          
+
           <div className="grid grid-cols-3 gap-2 text-xs font-mono">
             <div>
               <div className="text-text-muted">Score</div>
@@ -59,7 +58,7 @@ export function BaselineView({ testPlanId }: BaselineViewProps) {
             </div>
           </div>
 
-          <button 
+          <button
             onClick={handleRevoke}
             className="self-end px-3 py-1.5 bg-signal-rose/10 text-signal-rose text-xs font-semibold rounded-lg"
           >

@@ -1,12 +1,9 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
-import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
-import { ChevronDown } from "lucide-react";
-import { HomeNavbar } from "./HomeView";
+import { AnimatePresence,motion,useScroll,useSpring } from "framer-motion";
+import { BookOpen,CheckCircle2,ChevronDown,Play,Shield,Users } from "lucide-react";
+import { useEffect,useMemo,useRef,useState } from "react";
+import { SPRING } from "../motion";
 import { MinimalFooter } from "./home/MinimalFooter";
-import { ThemeProvider } from "./home/ThemeContext";
-import { AuroraBackground } from "../motion/AuroraBackground";
-import { Reveal, SPRING } from "../motion";
-import { Shield, Play, Target, CheckCircle2, FileText, AlertTriangle, Users, BookOpen } from "lucide-react";
+import { PublicIsland as HomeNavbar } from "./navigation/PublicIsland";
 
 interface DocsViewProps {
   onSignIn: () => void;
@@ -135,9 +132,9 @@ export function DocsView(props: DocsViewProps) {
   }, []);
 
   return (
-    <ThemeProvider>
+    <>
       <div className="min-h-screen text-[var(--text-1)] relative overflow-x-hidden transition-colors duration-300">
-        <AuroraBackground />
+
         <HomeNavbar {...props} />
 
         {/* Reading progress bar (top of viewport, below navbar) */}
@@ -245,9 +242,9 @@ export function DocsView(props: DocsViewProps) {
                     {mobileOpen && (
                       <motion.nav
                         id="docs-mobile-toc"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
+                        initial={{ y: -4, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: -4, opacity: 0 }}
                         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                         className="overflow-y-auto"
                         style={{ maxHeight: "50vh", borderTop: "1px solid var(--border)" }}
@@ -566,6 +563,6 @@ export function DocsView(props: DocsViewProps) {
 
         <MinimalFooter onSignIn={props.onSignIn} />
       </div>
-    </ThemeProvider>
+    </>
   );
 }

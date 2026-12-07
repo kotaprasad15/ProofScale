@@ -1,7 +1,8 @@
-import React, { useState } from "react";
-import { trpc } from "../utils/trpc";
-import { Building2, Users, UserPlus, Shield, Copy, Check, AlertCircle, CheckCircle2, UserCheck, X, UserCog, Trash2 } from "lucide-react";
 import { OrgRole } from "@proofscale/shared";
+import { Check,Copy,Trash2,UserCheck,UserCog,UserPlus,Users,X } from "lucide-react";
+import React,{ useState } from "react";
+import { trpc } from "../utils/trpc";
+import { Button3D } from './ui/Button3D';
 
 interface OrganizationSettingsViewProps {
   organizationId: string;
@@ -108,13 +109,13 @@ export function OrganizationSettingsView({ organizationId }: OrganizationSetting
           </p>
         </div>
 
-        <button
+        <Button3D variant="primary"
           onClick={() => { setShowInviteModal(true); setGeneratedInviteToken(null); }}
           className="btn-solid-primary"
         >
           <UserPlus className="h-4 w-4" />
           <span>Invite Member</span>
-        </button>
+        </Button3D>
       </div>
 
       {/* Sub Tabs */}
@@ -150,7 +151,6 @@ export function OrganizationSettingsView({ organizationId }: OrganizationSetting
               <div
                 key={m.id}
                 className="data-row py-3.5 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                style={{ "--accent": "#2FD4A6" } as React.CSSProperties}
               >
                 <div className="space-y-0.5">
                   <span className="text-sm font-semibold text-text-primary">{m.userEmail}</span>
@@ -264,14 +264,14 @@ export function OrganizationSettingsView({ organizationId }: OrganizationSetting
                   >
                     Cancel
                   </button>
-                  <button
+                  <Button3D variant="danger"
                     type="button"
                     onClick={handleTransferOwnership}
                     disabled={!transferUserId || transferOwnershipMutation.isPending}
                     className="flex-1 py-2 px-3 bg-signal-rose text-white text-xs font-bold uppercase rounded-md transition cursor-pointer disabled:opacity-50"
                   >
                     {transferOwnershipMutation.isPending ? "Transferring…" : "Confirm"}
-                  </button>
+                  </Button3D>
                 </div>
               </div>
             )}
@@ -357,13 +357,13 @@ export function OrganizationSettingsView({ organizationId }: OrganizationSetting
                   </select>
                 </div>
 
-                <button
+                <Button3D variant="primary"
                   type="submit"
                   disabled={inviteMemberMutation.isPending}
                   className="btn-solid-primary w-full py-3 justify-center cursor-pointer"
                 >
                   {inviteMemberMutation.isPending ? "Generating Invitation..." : "Generate Invitation Token"}
-                </button>
+                </Button3D>
               </form>
             ) : (
               <div className="space-y-4">
@@ -373,23 +373,23 @@ export function OrganizationSettingsView({ organizationId }: OrganizationSetting
 
                 <div className="p-3 rounded-xl bg-ink-950 border border-[var(--border)] flex items-center justify-between">
                   <span className="text-xs font-mono text-signal-indigo truncate mr-2">{generatedInviteToken}</span>
-                  <button
+                  <Button3D variant="primary"
                     type="button"
                     onClick={copyInvite}
                     className="px-3 py-1.5 bg-signal-indigo hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shrink-0 flex items-center space-x-1 cursor-pointer"
                   >
                     {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                     <span>{copied ? "Copied!" : "Copy"}</span>
-                  </button>
+                  </Button3D>
                 </div>
 
-                <button
+                <Button3D variant="ghost"
                   type="button"
                   onClick={() => { setShowInviteModal(false); setGeneratedInviteToken(null); setInviteEmail(""); }}
                   className="btn-glass-secondary w-full justify-center cursor-pointer"
                 >
                   Done
-                </button>
+                </Button3D>
               </div>
             )}
           </div>

@@ -1,64 +1,37 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-
-type Theme = "dark" | "light";
-
-interface ThemeContextType {
-  theme: Theme;
-  toggleTheme: () => void;
-  setTheme: (theme: Theme) => void;
+import React,{ createContext,useContext,useEffect,useLayoutEffect,useState } from 'react';
+type Theme = 'dark' | 'light';
+const KEY = 'ratecap_theme';
+const systemTheme = (): Theme => window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+function savedTheme(): Theme | null {
+  try { const value = localStorage.getItem(KEY); return value === 'dark' || value === 'light' ? value : null; } catch { return null; }
 }
-
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-
+const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void; setTheme: (theme: Theme) => void } | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window !== "undefined") {
-      const savedTheme = localStorage.getItem("ratecap_theme") as Theme | null;
-      if (savedTheme === "light" || savedTheme === "dark") {
-        return savedTheme;
-      }
-    }
-    return "light";
-  });
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === "light") {
-      root.classList.add("light");
-      root.classList.remove("dark");
-      root.setAttribute("data-theme", "light");
-    } else {
-      root.classList.add("dark");
-      root.classList.remove("light");
-      root.setAttribute("data-theme", "dark");
-    }
-    localStorage.setItem("ratecap_theme", theme);
+  const [preference, setPreference] = useState<Theme | null>(savedTheme);
+  const [system, setSystem] = useState(systemTheme);
+  const theme = preference ?? system;
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('light', theme === 'light');
+    document.documentElement.style.colorScheme = theme;
   }, [theme]);
-
-  const toggleTheme = () => {
-    setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: light)');
+    const syncSystem = () => setSystem(systemTheme());
+    const syncStorage = (event: StorageEvent) => { if (event.key === KEY || event.key === null) setPreference(savedTheme()); };
+    media.addEventListener('change', syncSystem);
+    window.addEventListener('storage', syncStorage);
+    return () => { media.removeEventListener('change', syncSystem); window.removeEventListener('storage', syncStorage); };
+  }, []);
+  const setTheme = (next: Theme) => {
+    setPreference(next);
+    try { localStorage.setItem(KEY, next); } catch { /* In-memory theme works without storage. */ }
   };
-
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-  };
-
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={{ theme, setTheme, toggleTheme: () => setTheme(theme === 'dark' ? 'light' : 'dark') }}>{children}</ThemeContext.Provider>;
 }
-
 export function useTheme() {
   const context = useContext(ThemeContext);
-  if (!context) {
-    // Fallback if rendered outside ThemeProvider
-    return {
-      theme: "light" as Theme,
-      toggleTheme: () => {},
-      setTheme: () => {}
-    };
-  }
+  if (!context) throw new Error('Theme controls require ThemeProvider');
   return context;
 }

@@ -1,32 +1,32 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient,QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
-import { trpc } from "./utils/trpc";
-import { sessionHeaders, mutationHeaders, savedUser, hasSessionCredentials, clearSessionCredentials } from './utils/session';
-import { Layout } from "./components/Layout";
+import React,{ useCallback,useEffect,useState } from "react";
 import { HomeView } from "./components/HomeView";
-import { LoginView } from "./components/LoginView";
-import { OnboardingView } from "./components/OnboardingView";
-import { OrganizationSettingsView } from "./components/OrganizationSettingsView";
-import { TargetRegistrationView } from "./components/TargetRegistrationView";
-import { TestPlanBuilderView } from "./components/TestPlanBuilderView";
-import { LiveRunMonitorView } from "./components/LiveRunMonitorView";
-import { ReportDetailView } from "./components/ReportDetailView";
-import { RunComparisonView } from "./components/RunComparisonView";
-import { DocsView } from "./components/DocsView";
-import { FaqView } from "./components/FaqView";
-import { LoadingDots } from "./components/LoadingDots";
-import { StatusChip, readinessTone } from "./components/ui/StatusChip";
 import { KillSwitchView } from "./components/KillSwitchView";
-import { DashboardOverview } from "./components/DashboardOverview";
-import { HistoryView } from "./components/HistoryView";
-import { SchedulesView } from "./components/SchedulesView";
-import { ThemeProvider } from "./components/home/ThemeContext";
+import { Layout } from "./components/Layout";
+import { Button3D } from './components/ui/Button3D';
+import { WaveDots } from "./components/ui/WaveDots";
 import { useNotifications } from "./hooks/useNotifications";
-import { Splash, RouteProgress, AuroraBackground } from "./motion";
+import { clearSessionCredentials,hasSessionCredentials,mutationHeaders,savedUser,sessionHeaders } from './utils/session';
+import { trpc } from "./utils/trpc";
+const LoginView = React.lazy(() => import("./components/LoginView").then(m => ({ default: m.LoginView })));
+const OnboardingView = React.lazy(() => import("./components/OnboardingView").then(m => ({ default: m.OnboardingView })));
+const OrganizationSettingsView = React.lazy(() => import("./components/OrganizationSettingsView").then(m => ({ default: m.OrganizationSettingsView })));
+const TargetRegistrationView = React.lazy(() => import("./components/TargetRegistrationView").then(m => ({ default: m.TargetRegistrationView })));
+const TestPlanBuilderView = React.lazy(() => import("./components/TestPlanBuilderView").then(m => ({ default: m.TestPlanBuilderView })));
+const LiveRunMonitorView = React.lazy(() => import("./components/LiveRunMonitorView").then(m => ({ default: m.LiveRunMonitorView })));
+const ReportDetailView = React.lazy(() => import("./components/ReportDetailView").then(m => ({ default: m.ReportDetailView })));
+const RunComparisonView = React.lazy(() => import("./components/RunComparisonView").then(m => ({ default: m.RunComparisonView })));
+const DocsView = React.lazy(() => import("./components/DocsView").then(m => ({ default: m.DocsView })));
+const FaqView = React.lazy(() => import("./components/FaqView").then(m => ({ default: m.FaqView })));
+const DashboardOverview = React.lazy(() => import("./components/DashboardOverview").then(m => ({ default: m.DashboardOverview })));
+const HistoryView = React.lazy(() => import("./components/HistoryView").then(m => ({ default: m.HistoryView })));
+const SchedulesView = React.lazy(() => import("./components/SchedulesView").then(m => ({ default: m.SchedulesView })));
+
+import { AlertTriangle,LogOut } from "lucide-react";
 import { NotificationPreferencesView } from "./components/notifications/NotificationPreferencesView";
 import { NotificationRulesView } from "./components/notifications/NotificationRulesView";
-import { Shield, Play, Target, CheckCircle2, FileText, AlertTriangle, Users, LogOut, ArrowRight, Activity, Home } from "lucide-react";
+import { AppLoading } from "./components/ui/WaveDots";
 
 interface SessionUser {
   id: string;
@@ -126,7 +126,7 @@ function MainApp({
   if (meQuery.isLoading) {
     return (
       <div className="min-h-screen bg-ink-950 text-text-primary flex flex-col items-center justify-center font-sans space-y-4">
-        <LoadingDots size="lg" label="Resolving user session & permissions..." />
+        <WaveDots size="lg" label="Resolving user session & permissions..." />
       </div>
     );
   }
@@ -143,18 +143,18 @@ function MainApp({
             {meQuery.error?.message || "There was a problem communicating with the Ratecap API server."}
           </p>
           <div className="flex gap-3 pt-2">
-            <button
+            <Button3D variant="primary"
               onClick={() => meQuery.refetch()}
               className="btn-solid-primary flex-1 justify-center cursor-pointer"
             >
               Retry Session
-            </button>
-            <button
+            </Button3D>
+            <Button3D variant="ghost"
               onClick={onLogout}
               className="btn-glass-secondary flex-1 justify-center cursor-pointer"
             >
               Sign Out
-            </button>
+            </Button3D>
           </div>
         </div>
       </div>
@@ -176,6 +176,7 @@ function MainApp({
 
   return (
     <Layout
+      canControlKillSwitch={authData?.user?.role === "admin"}
       activeTab={activeTab}
       onTabChange={handleTabChange}
       organizations={authData?.organizations || []}
@@ -212,7 +213,7 @@ function MainApp({
         route.runId ? (
           <ReportDetailView runId={route.runId} onBack={handleBackFromReport} />
         ) : (
-          <RunComparisonView projectId={projectId} />
+          <RunComparisonView projectId={projectId} onSelectRun={handleSelectRun} />
         )
       )}
       {activeTab === "history" && (
@@ -254,7 +255,7 @@ function MainApp({
             </div>
             <div className="flex justify-between py-1 border-b border-white/[0.04]">
               <span className="text-text-muted">Organization Role:</span>
-              <span className="text-purple-300 font-bold uppercase">{authData?.orgRole || "Member"}</span>
+              <span className="text-text-muted font-bold uppercase">{authData?.orgRole || "Member"}</span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-text-muted">Scoring Engine:</span>
@@ -292,15 +293,6 @@ export function App() {
   });
 
   const [route, setRoute] = useState<RouteState>(() => parseLocationToRoute());
-  const [routeLoading, setRouteLoading] = useState(false);
-
-  // Slim gradient progress bar on route change
-  useEffect(() => {
-    setRouteLoading(true);
-    const t = setTimeout(() => setRouteLoading(false), 450);
-    return () => clearTimeout(t);
-  }, [route.path, route.runId, route.planId]);
-
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
@@ -341,6 +333,7 @@ export function App() {
       window.history.pushState(null, "", newPath);
     }
     setRoute(parseLocationToRoute());
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
   const handleLogin = (user: SessionUser) => {
@@ -364,30 +357,30 @@ export function App() {
   if (!currentUser || isPublicRoute) {
     if (route.path === "/signin" || route.path === "/signup") {
       return (
-        <ThemeProvider>
+        <>
           <trpc.Provider client={trpcClient} queryClient={queryClient}>
             <QueryClientProvider client={queryClient}>
-                <Splash />
-                <RouteProgress active={routeLoading} />
-                <AuroraBackground />
+<React.Suspense fallback={<AppLoading />}>
+
                 <LoginView
                 initialMode={route.path === "/signup" ? "signup" : "signin"}
                 onBackToHome={() => navigateTo("/home")}
                 onLogin={handleLogin}
               />
-            </QueryClientProvider>
+            </React.Suspense>
+</QueryClientProvider>
           </trpc.Provider>
-        </ThemeProvider>
+        </>
       );
     }
 
     if (route.path === "/docs") {
       return (
-        <ThemeProvider>
+        <>
           <trpc.Provider client={trpcClient} queryClient={queryClient}>
             <QueryClientProvider client={queryClient}>
-                <Splash />
-                <RouteProgress active={routeLoading} />
+<React.Suspense fallback={<AppLoading />}>
+
                 <DocsView
                 onSignIn={() => navigateTo("/signin")}
                 onSignUp={() => navigateTo("/signup")}
@@ -398,19 +391,20 @@ export function App() {
                 onGoHome={() => navigateTo("/home")}
                 onNavigate={navigateTo}
               />
-            </QueryClientProvider>
+            </React.Suspense>
+</QueryClientProvider>
           </trpc.Provider>
-        </ThemeProvider>
+        </>
       );
     }
 
     if (route.path === "/faq") {
       return (
-        <ThemeProvider>
+        <>
           <trpc.Provider client={trpcClient} queryClient={queryClient}>
             <QueryClientProvider client={queryClient}>
-                <Splash />
-                <RouteProgress active={routeLoading} />
+<React.Suspense fallback={<AppLoading />}>
+
                 <FaqView
                 onSignIn={() => navigateTo("/signin")}
                 onSignUp={() => navigateTo("/signup")}
@@ -421,19 +415,20 @@ export function App() {
                 onGoHome={() => navigateTo("/home")}
                 onNavigate={navigateTo}
               />
-            </QueryClientProvider>
+            </React.Suspense>
+</QueryClientProvider>
           </trpc.Provider>
-        </ThemeProvider>
+        </>
       );
     }
 
     // Default to Landing Homepage
     return (
-      <ThemeProvider>
+      <>
         <trpc.Provider client={trpcClient} queryClient={queryClient}>
           <QueryClientProvider client={queryClient}>
-              <Splash />
-              <RouteProgress active={routeLoading} />
+<React.Suspense fallback={<AppLoading />}>
+
               <HomeView
                 onSignIn={() => navigateTo("/signin")}
                 onSignUp={() => navigateTo("/signup")}
@@ -443,19 +438,19 @@ export function App() {
                 userEmail={currentUser?.email}
                 onGoHome={() => navigateTo("/home")}
               />
-          </QueryClientProvider>
+          </React.Suspense>
+</QueryClientProvider>
         </trpc.Provider>
-      </ThemeProvider>
+      </>
     );
   }
 
   return (
-    <ThemeProvider>
+    <>
       <trpc.Provider client={trpcClient} queryClient={queryClient}>
         <QueryClientProvider client={queryClient}>
-          <Splash />
-          <RouteProgress active={routeLoading} />
-          <AuroraBackground />
+<React.Suspense fallback={<AppLoading />}>
+
           <MainApp
             currentUser={currentUser}
             route={route}
@@ -463,8 +458,9 @@ export function App() {
             onLogout={handleLogout}
             onGoHome={() => navigateTo("/home")}
           />
-        </QueryClientProvider>
+        </React.Suspense>
+</QueryClientProvider>
       </trpc.Provider>
-    </ThemeProvider>
+    </>
   );
 }

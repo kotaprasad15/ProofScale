@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { CartesianGrid,Line,LineChart,ReferenceLine,ResponsiveContainer,Tooltip,XAxis,YAxis } from "recharts";
 import { trpc } from "../utils/trpc";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid } from "recharts";
-import { LoadingDots } from "./LoadingDots";
-import { ArrowRight, Activity, AlertTriangle, Calendar, Filter, X, ChevronRight } from "lucide-react";
-import { StatusChip, readinessTone } from "./ui/StatusChip";
+import { Button3D } from './ui/Button3D';
+import { StatusChip } from "./ui/StatusChip";
+import { WaveDots } from "./ui/WaveDots";
 
 interface HistoryViewProps {
   projectId: string;
@@ -13,11 +14,11 @@ interface HistoryViewProps {
 export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
   const [testPlanId, setTestPlanId] = useState<string>("");
   const [targetId, setTargetId] = useState<string>("");
-  
+
   // Queries
   const plansQuery = trpc.testPlans.listByProject.useQuery({ projectId });
   const targetsQuery = trpc.targets.listByProject.useQuery({ projectId });
-  
+
   const historyQuery = trpc.telemetry.getProjectHistory.useQuery(
     { projectId, testPlanId: testPlanId || undefined, targetId: targetId || undefined },
     { enabled: !!projectId }
@@ -32,7 +33,7 @@ export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
   if (historyQuery.isLoading || !historyQuery.data) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <LoadingDots size="md" label="Loading historical trends..." />
+        <WaveDots size="md" label="Loading historical trends..." />
       </div>
     );
   }
@@ -71,7 +72,7 @@ export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
               ))}
             </select>
           </div>
-          
+
           <div className="space-y-1">
             <label className="text-xs text-text-muted font-bold uppercase tracking-wider">Target</label>
             <select
@@ -112,7 +113,7 @@ export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
         </div>
         <div className="glass-panel p-5 space-y-1">
           <h4 className="text-xs font-semibold text-text-muted uppercase">Policy Result</h4>
-          <div className="text-lg font-bold text-text-primary font-mono uppercase truncate" style={{ color: latest?.policyResult === "pass" ? "#2FD4A6" : latest?.policyResult === "fail" ? "#F2586B" : "#F0A63A" }}>
+          <div className="text-lg font-bold text-text-primary font-mono uppercase truncate" style={{ color: latest?.policyResult === "pass" ? "var(--accent)" : latest?.policyResult === "fail" ? "var(--text)" : "var(--muted)" }}>
             {latest?.policyResult || "None"}
           </div>
         </div>
@@ -126,18 +127,18 @@ export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} onClick={(data) => data?.activePayload?.[0]?.payload?.runId && onSelectRun(data.activePayload[0].payload.runId)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A3143" vertical={false} />
-                  <XAxis dataKey="formattedTime" stroke="#8D96AC" fontSize={11} tickMargin={8} />
-                  <YAxis stroke="#8D96AC" fontSize={11} domain={[0, 100]} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: "#10151F", borderColor: "rgba(255,255,255,0.1)", borderRadius: "12px" }}
-                    labelStyle={{ color: "#8D96AC", fontSize: "12px", marginBottom: "4px" }}
-                    itemStyle={{ color: "#F3F5FA", fontSize: "14px", fontWeight: "bold" }}
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="formattedTime" stroke="var(--muted)" fontSize={11} tickMargin={8} />
+                  <YAxis stroke="var(--muted)" fontSize={11} domain={[0, 100]} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", borderRadius: "12px" }}
+                    labelStyle={{ color: "var(--muted)", fontSize: "12px", marginBottom: "4px" }}
+                    itemStyle={{ color: "var(--text)", fontSize: "14px", fontWeight: "bold" }}
                   />
                   {baseline?.score && (
                     <ReferenceLine y={baseline.score} stroke="var(--warning)" strokeDasharray="3 3" label={{ position: 'top', value: 'Baseline', fill: 'var(--warning)', fontSize: 10 }} />
                   )}
-                  <Line type="monotone" dataKey="score" stroke="var(--accent)" strokeWidth={3} dot={{ fill: 'var(--accent)', r: 4 }} activeDot={{ r: 6, cursor: "pointer" }} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="score" stroke="var(--accent)" strokeWidth={3} dot={{ fill: 'var(--accent)', r: 4 }} activeDot={{ r: 6, cursor: "pointer" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -149,57 +150,57 @@ export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} onClick={(data) => data?.activePayload?.[0]?.payload?.runId && onSelectRun(data.activePayload[0].payload.runId)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A3143" vertical={false} />
-                  <XAxis dataKey="formattedTime" stroke="#8D96AC" fontSize={11} tickMargin={8} />
-                  <YAxis stroke="#8D96AC" fontSize={11} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: "#10151F", borderColor: "rgba(255,255,255,0.1)", borderRadius: "12px" }}
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="formattedTime" stroke="var(--muted)" fontSize={11} tickMargin={8} />
+                  <YAxis stroke="var(--muted)" fontSize={11} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", borderRadius: "12px" }}
                   />
                   {baseline?.p95Ms && (
                     <ReferenceLine y={baseline.p95Ms} stroke="var(--warning)" strokeDasharray="3 3" />
                   )}
-                  <Line type="monotone" dataKey="p95Ms" stroke="var(--success)" strokeWidth={3} dot={{ fill: 'var(--success)', r: 4 }} activeDot={{ r: 6, cursor: "pointer" }} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="p95Ms" stroke="var(--success)" strokeWidth={3} dot={{ fill: 'var(--success)', r: 4 }} activeDot={{ r: 6, cursor: "pointer" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
             <p className="text-xs text-text-muted">95th percentile response time. Lower is better.</p>
           </div>
-          
+
           <div className="glass-panel p-6 space-y-4">
             <h3 className="text-sm font-semibold text-text-primary">Throughput Trend (req/s)</h3>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} onClick={(data) => data?.activePayload?.[0]?.payload?.runId && onSelectRun(data.activePayload[0].payload.runId)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A3143" vertical={false} />
-                  <XAxis dataKey="formattedTime" stroke="#8D96AC" fontSize={11} tickMargin={8} />
-                  <YAxis stroke="#8D96AC" fontSize={11} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: "#10151F", borderColor: "rgba(255,255,255,0.1)", borderRadius: "12px" }}
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="formattedTime" stroke="var(--muted)" fontSize={11} tickMargin={8} />
+                  <YAxis stroke="var(--muted)" fontSize={11} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", borderRadius: "12px" }}
                   />
                   {baseline?.throughputRps && (
                     <ReferenceLine y={baseline.throughputRps} stroke="var(--warning)" strokeDasharray="3 3" />
                   )}
-                  <Line type="monotone" dataKey="throughputRps" stroke="var(--warning)" strokeWidth={3} dot={{ fill: 'var(--warning)', r: 4 }} activeDot={{ r: 6, cursor: "pointer" }} />
+                  <Line isAnimationActive={false} type="monotone" dataKey="throughputRps" stroke="var(--warning)" strokeWidth={3} dot={{ fill: 'var(--warning)', r: 4 }} activeDot={{ r: 6, cursor: "pointer" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </div>
-          
+
           <div className="glass-panel p-6 space-y-4">
             <h3 className="text-sm font-semibold text-text-primary">Error Rate Trend (%)</h3>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} onClick={(data) => data?.activePayload?.[0]?.payload?.runId && onSelectRun(data.activePayload[0].payload.runId)}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A3143" vertical={false} />
-                  <XAxis dataKey="formattedTime" stroke="#8D96AC" fontSize={11} tickMargin={8} />
-                  <YAxis stroke="#8D96AC" fontSize={11} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: "#10151F", borderColor: "rgba(255,255,255,0.1)", borderRadius: "12px" }}
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="formattedTime" stroke="var(--muted)" fontSize={11} tickMargin={8} />
+                  <YAxis stroke="var(--muted)" fontSize={11} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", borderRadius: "12px" }}
                   />
                   {baseline?.errorRatePercent && (
                     <ReferenceLine y={baseline.errorRatePercent} stroke="var(--warning)" strokeDasharray="3 3" />
                   )}
-                  <Line type="stepAfter" dataKey="errorRatePercent" stroke="var(--danger)" strokeWidth={3} dot={{ fill: 'var(--danger)', r: 4 }} activeDot={{ r: 6, cursor: "pointer" }} />
+                  <Line isAnimationActive={false} type="stepAfter" dataKey="errorRatePercent" stroke="var(--danger)" strokeWidth={3} dot={{ fill: 'var(--danger)', r: 4 }} activeDot={{ r: 6, cursor: "pointer" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -215,7 +216,7 @@ export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
       <div className="glass-panel p-6 space-y-4">
         <h3 className="text-lg font-bold text-text-primary">Run Explorer</h3>
         {listQuery.isLoading ? (
-          <div className="py-8"><LoadingDots size="sm" /></div>
+          <div className="py-8"><WaveDots size="sm" /></div>
         ) : !listQuery.data?.items.length ? (
           <div className="py-8 text-center text-sm text-text-muted">No runs found.</div>
         ) : (
@@ -244,7 +245,7 @@ export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
                       <div className="text-[10px] text-text-muted uppercase">{run.regressionStatus || "none"}</div>
                     </td>
                     <td className="py-3 px-2">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold" style={{ backgroundColor: run.policyResult === "pass" ? "#2FD4A622" : run.policyResult === "fail" ? "#F2586B22" : run.policyResult === "warn" ? "#F0A63A22" : "#8D96AC22", color: run.policyResult === "pass" ? "#2FD4A6" : run.policyResult === "fail" ? "#F2586B" : run.policyResult === "warn" ? "#F0A63A" : "#8D96AC" }}>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold" style={{ backgroundColor: run.policyResult === "pass" ? "var(--surface-raised)" : run.policyResult === "fail" ? "var(--surface-raised)" : run.policyResult === "warn" ? "var(--surface-raised)" : "var(--surface-raised)", color: run.policyResult === "pass" ? "var(--accent)" : run.policyResult === "fail" ? "var(--text)" : run.policyResult === "warn" ? "var(--muted)" : "var(--muted)" }}>
                         {run.policyResult || "N/A"}
                       </span>
                     </td>
@@ -260,15 +261,15 @@ export function HistoryView({ projectId, onSelectRun }: HistoryViewProps) {
                 ))}
               </tbody>
             </table>
-            
+
             {listQuery.data.nextCursor && (
               <div className="flex justify-center mt-6">
-                <button
+                <Button3D variant="ghost"
                   onClick={() => setCursor(listQuery.data.nextCursor as any)}
                   className="btn-glass-secondary py-2 px-4 text-xs cursor-pointer"
                 >
                   Load Next Page
-                </button>
+                </Button3D>
               </div>
             )}
           </div>

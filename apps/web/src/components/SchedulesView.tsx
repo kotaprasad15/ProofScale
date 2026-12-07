@@ -1,24 +1,21 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { trpc } from "../utils/trpc";
 import {
-  CalendarClock,
-  Plus,
-  Pause,
-  Play,
-  XCircle,
-  History,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Globe,
-  Pencil,
-  ChevronDown,
-  ChevronUp,
-  ShieldAlert,
-  Loader2
+AlertTriangle,
+CalendarClock,
+CheckCircle2,
+ChevronUp,
+Clock,
+Globe,
+History,
+Pause,
+Play,
+Plus,
+ShieldAlert,
+XCircle
 } from "lucide-react";
-import { LoadingDots } from "./LoadingDots";
-import { SCHEDULING_POLICY } from "@proofscale/shared";
+import { useEffect,useMemo,useState } from "react";
+import { trpc } from "../utils/trpc";
+import { Button3D } from './ui/Button3D';
+import { WaveDots } from "./ui/WaveDots";
 
 interface SchedulesViewProps {
   projectId: string;
@@ -182,13 +179,13 @@ export function SchedulesView({ projectId, onSelectRun }: SchedulesViewProps) {
             safety limits — they never define workload themselves.
           </p>
         </div>
-        <button
+        <Button3D variant="primary"
           onClick={() => setShowBuilder(s => !s)}
           className="btn-solid-primary text-xs py-2 px-4 cursor-pointer flex items-center gap-1.5"
         >
           {showBuilder ? <ChevronUp className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
           <span>{showBuilder ? "Close Builder" : "New Schedule"}</span>
-        </button>
+        </Button3D>
       </div>
 
       {feedback && (
@@ -331,7 +328,7 @@ export function SchedulesView({ projectId, onSelectRun }: SchedulesViewProps) {
             <div className="flex items-center gap-2 text-xs font-mono text-text-muted uppercase tracking-wider">
               <Clock className="w-3.5 h-3.5" />
               Next Run Preview
-              {previewQuery.isFetching && <Loader2 className="w-3 h-3 animate-spin" />}
+              {previewQuery.isFetching && <WaveDots />}
             </div>
             {previewQuery.data ? (
               <>
@@ -393,17 +390,17 @@ export function SchedulesView({ projectId, onSelectRun }: SchedulesViewProps) {
           )}
 
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--border)]">
-            <button onClick={() => setConfirming(c => !c)} disabled={!canSubmit} className="btn-glass-secondary text-xs py-2 px-3 cursor-pointer disabled:opacity-40">
+            <Button3D variant="ghost" onClick={() => setConfirming(c => !c)} disabled={!canSubmit} className="btn-glass-secondary text-xs py-2 px-3 cursor-pointer disabled:opacity-40">
               Review Summary
-            </button>
-            <button
+            </Button3D>
+            <Button3D variant="primary"
               onClick={handleCreate}
               disabled={!canSubmit || createMutation.isPending}
               className="btn-solid-primary text-xs py-2 px-4 cursor-pointer disabled:opacity-40 flex items-center gap-1.5"
             >
-              {createMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarClock className="w-3.5 h-3.5" />}
+              {createMutation.isPending ? <WaveDots /> : <CalendarClock className="w-3.5 h-3.5" />}
               <span>Create Schedule</span>
-            </button>
+            </Button3D>
           </div>
         </div>
       )}
@@ -417,7 +414,7 @@ export function SchedulesView({ projectId, onSelectRun }: SchedulesViewProps) {
 
         {schedulesQuery.isLoading ? (
           <div className="p-8 flex justify-center">
-            <LoadingDots size="sm" label="Loading schedules..." />
+            <WaveDots size="sm" label="Loading schedules..." />
           </div>
         ) : !schedulesQuery.data?.length ? (
           <div className="p-10 text-center space-y-2">
@@ -519,7 +516,7 @@ function ScheduleHistory({ scheduleId, onSelectRun }: { scheduleId: string; onSe
   const historyQuery = trpc.schedules.getHistory.useQuery({ scheduleId, limit: 10 });
 
   if (historyQuery.isLoading) {
-    return <LoadingDots size="sm" label="Loading history..." />;
+    return <WaveDots size="sm" label="Loading history..." />;
   }
 
   const items = historyQuery.data?.items || [];

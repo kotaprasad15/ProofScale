@@ -1,9 +1,8 @@
-import React, { useState } from "react";
-import { HomeNavbar } from "./HomeView";
+import { ArrowLeft,ArrowRight,ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { MinimalFooter } from "./home/MinimalFooter";
-import { ThemeProvider } from "./home/ThemeContext";
-import { AuroraBackground } from "../motion/AuroraBackground";
-import { ChevronDown, ArrowRight, ArrowLeft } from "lucide-react";
+import { PublicIsland as HomeNavbar } from "./navigation/PublicIsland";
+import { Button3D } from './ui/Button3D';
 
 interface FaqViewProps {
   onSignIn: () => void;
@@ -87,13 +86,13 @@ export function FaqView(props: FaqViewProps) {
   };
 
   return (
-    <ThemeProvider>
+    <>
       <div className="min-h-screen text-[var(--text-1)] relative overflow-x-hidden transition-colors duration-300" style={{ background: "var(--bg-0)" }}>
-        <AuroraBackground />
+
         <HomeNavbar {...props} />
 
         <main className="relative z-10 max-w-4xl mx-auto px-6 sm:px-12 pt-32 pb-24 space-y-16">
-          
+
           <header className="text-center space-y-4">
             <button
               onClick={props.onGoHome}
@@ -112,10 +111,10 @@ export function FaqView(props: FaqViewProps) {
           <div className="space-y-4">
             {FAQS.map((faq) => {
               const isOpen = openId === faq.id;
-              
+
               return (
-                <div 
-                  key={faq.id} 
+                <div
+                  key={faq.id}
                   className="glass-panel overflow-hidden transition-all duration-300 rounded-xl"
                 >
                   <button
@@ -127,12 +126,12 @@ export function FaqView(props: FaqViewProps) {
                     <span className="font-bold font-display text-lg text-[var(--text-1)]">
                       {faq.question}
                     </span>
-                    <ChevronDown 
-                      className={`w-5 h-5 text-signal-indigo transition-transform duration-300 shrink-0 ${isOpen ? "rotate-180" : ""}`} 
+                    <ChevronDown
+                      className={`w-5 h-5 text-signal-indigo transition-transform duration-300 shrink-0 ${isOpen ? "rotate-180" : ""}`}
                     />
                   </button>
-                  
-                  <div 
+
+                  <div
                     id={`faq-answer-${faq.id}`}
                     role="region"
                     aria-hidden={!isOpen}
@@ -153,26 +152,26 @@ export function FaqView(props: FaqViewProps) {
             <h2 className="text-2xl font-bold font-display text-[var(--text-1)]">Ready to start testing?</h2>
             <p className="text-[var(--text-2)] text-sm">Review the full documentation or jump into your workspace.</p>
             <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-              <button
+              <Button3D variant="ghost"
                 onClick={() => props.onNavigate("/docs")}
                 className="btn-glass-secondary py-3 px-6 cursor-pointer flex items-center justify-center gap-2"
               >
                 Read Documentation
-              </button>
+              </Button3D>
               {props.isLoggedIn ? (
-                <button
+                <Button3D variant="primary"
                   onClick={props.onGoToDashboard}
                   className="btn-solid-primary py-3 px-6 cursor-pointer flex items-center justify-center gap-2"
                 >
                   Open Workspace <ArrowRight className="w-4 h-4" />
-                </button>
+                </Button3D>
               ) : (
-                <button
+                <Button3D variant="primary"
                   onClick={props.onSignUp}
                   className="btn-solid-primary py-3 px-6 cursor-pointer flex items-center justify-center gap-2"
                 >
                   Create Account <ArrowRight className="w-4 h-4" />
-                </button>
+                </Button3D>
               )}
             </div>
           </div>
@@ -181,6 +180,6 @@ export function FaqView(props: FaqViewProps) {
 
         <MinimalFooter onSignIn={props.onSignIn} />
       </div>
-    </ThemeProvider>
+    </>
   );
 }

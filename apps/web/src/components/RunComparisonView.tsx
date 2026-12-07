@@ -1,13 +1,12 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { trpc } from "../utils/trpc";
-import { ArrowRight, TrendingUp, TrendingDown, Minus, CheckCircle2, AlertTriangle } from "lucide-react";
-import { LoadingDots } from "./LoadingDots";
+import { RunsTable } from "./dashboard/RunsTable";
 
 interface RunComparisonViewProps {
-  projectId: string;
+  projectId: string; onSelectRun?: (id: string) => void;
 }
 
-export function RunComparisonView({ projectId }: RunComparisonViewProps) {
+export function RunComparisonView({ projectId, onSelectRun }: RunComparisonViewProps) {
   const [baselineRunId, setBaselineRunId] = useState<string>("");
   const [currentRunId, setCurrentRunId] = useState<string>("");
 
@@ -25,20 +24,22 @@ export function RunComparisonView({ projectId }: RunComparisonViewProps) {
     <div className="max-w-6xl mx-auto space-y-8 pb-12">
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-bold text-text-primary tracking-tight">Run-over-Run Performance Comparison</h2>
+        <h1 className="text-2xl font-bold text-text-primary tracking-tight">Runs & reports</h1>
         <p className="text-xs text-text-muted mt-1">
-          Select two completed test runs to compute regression diffs ($\Delta$ Score, $\Delta p95$ Latency, $\Delta$ RPS, $\Delta$ Error Rate).
+          Review your evidence, manage share links, and compare changes in score, p95 latency, throughput, and error rate.
         </p>
       </div>
 
+      <RunsTable runs={runsQuery.data ?? []} onSelect={id => onSelectRun?.(id)} />
       {/* Selectors Grid */}
       <div className="glass-panel p-6 sm:p-8 space-y-6">
         <h3 className="text-sm font-semibold text-text-primary uppercase font-mono">Select Runs for Differential Analysis</h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-mono text-text-muted mb-1.5 uppercase">Baseline Run (Previous)</label>
+            <label htmlFor="comparison-baseline" className="block text-xs font-mono text-text-muted mb-1.5 uppercase">Baseline Run (Previous)</label>
             <select
+              id="comparison-baseline"
               value={baselineRunId}
               onChange={e => setBaselineRunId(e.target.value)}
               className="field-input field-input--mono text-xs cursor-pointer"
@@ -53,8 +54,9 @@ export function RunComparisonView({ projectId }: RunComparisonViewProps) {
           </div>
 
           <div>
-            <label className="block text-xs font-mono text-text-muted mb-1.5 uppercase">Candidate Run (Current)</label>
+            <label htmlFor="comparison-candidate" className="block text-xs font-mono text-text-muted mb-1.5 uppercase">Candidate Run (Current)</label>
             <select
+              id="comparison-candidate"
               value={currentRunId}
               onChange={e => setCurrentRunId(e.target.value)}
               className="field-input field-input--mono text-xs cursor-pointer"

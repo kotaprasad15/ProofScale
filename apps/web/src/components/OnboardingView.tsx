@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import { ArrowRight,Building2,CheckCircle2,Mail,ShieldAlert,UserPlus } from "lucide-react";
+import React,{ useState } from "react";
+import { ThemeToggle } from "../motion/ThemeToggle";
 import { trpc } from "../utils/trpc";
-import { Building2, Mail, ShieldAlert, CheckCircle2, ArrowRight, UserPlus, ShieldCheck, ArrowLeft } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
-import { LoadingDots } from "./LoadingDots";
+import { Button3D } from './ui/Button3D';
+import { WaveDots } from "./ui/WaveDots";
 
 interface OnboardingViewProps {
   onComplete: () => void;
@@ -68,15 +70,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
 
   return (
     <div className="min-h-screen bg-ink-950 text-text-primary flex flex-col justify-between relative">
-      {/* Background ambient gradient glow */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none z-0 overflow-hidden"
-      >
-        <div className="absolute top-[20%] -left-[10%] w-[50vw] h-[50vw] rounded-full bg-signal-indigo/10 blur-[140px]" />
-        <div className="absolute bottom-[10%] -right-[10%] w-[50vw] h-[50vw] rounded-full bg-signal-teal/8 blur-[140px]" />
-        <div className="absolute inset-0 grain-bg opacity-30" />
-      </div>
+      <div className="public-theme-tools"><ThemeToggle /></div>
 
       {/* Top Header */}
       <header className="relative z-20 max-w-[1240px] w-full mx-auto px-6 sm:px-12 py-8 flex items-center justify-between">
@@ -101,7 +95,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
 
           {/* 3 Choice Tabs */}
           <div className="grid grid-cols-3 gap-2 p-1.5 rounded-xl bg-ink-900/80 border border-white/[0.08]">
-            <button
+            <Button3D variant="primary"
               type="button"
               onClick={() => {
                 setTab("create");
@@ -114,9 +108,9 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
             >
               <Building2 className="h-4 w-4" />
               <span>Create an Org</span>
-            </button>
+            </Button3D>
 
-            <button
+            <Button3D variant="primary"
               type="button"
               onClick={() => {
                 setTab("invite");
@@ -129,9 +123,9 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
             >
               <Mail className="h-4 w-4" />
               <span>Join an Org (Code)</span>
-            </button>
+            </Button3D>
 
-            <button
+            <Button3D variant="primary"
               type="button"
               onClick={() => {
                 setTab("tester");
@@ -144,7 +138,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
             >
               <UserPlus className="h-4 w-4" />
               <span>Request Access</span>
-            </button>
+            </Button3D>
           </div>
 
           {errorMsg && (
@@ -204,20 +198,20 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                 />
               </div>
 
-              <button
+              <Button3D variant="primary"
                 type="submit"
                 disabled={createOrgMutation.isPending}
                 className="btn-solid-primary w-full py-3.5 mt-4 cursor-pointer justify-center"
               >
                 {createOrgMutation.isPending ? (
-                  <LoadingDots size="sm" />
+                  <WaveDots size="sm" />
                 ) : (
                   <>
                     <span>Create Organization &amp; Continue</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
-              </button>
+              </Button3D>
             </form>
           )}
 
@@ -241,20 +235,20 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                 </p>
               </div>
 
-              <button
+              <Button3D variant="primary"
                 type="submit"
                 disabled={acceptInviteMutation.isPending}
                 className="btn-solid-primary w-full py-3.5 mt-4 cursor-pointer justify-center"
               >
                 {acceptInviteMutation.isPending ? (
-                  <LoadingDots size="sm" />
+                  <WaveDots size="sm" />
                 ) : (
                   <>
                     <span>Join Organization &amp; Enter Workspace</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
-              </button>
+              </Button3D>
             </form>
           )}
 
@@ -274,20 +268,20 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                 />
               </div>
 
-              <button
+              <Button3D variant="primary"
                 type="submit"
                 disabled={requestAccessMutation.isPending}
                 className="btn-solid-primary w-full py-3.5 mt-4 cursor-pointer justify-center"
               >
                 {requestAccessMutation.isPending ? (
-                  <LoadingDots size="sm" />
+                  <WaveDots size="sm" />
                 ) : (
                   <>
                     <span>Submit Tester Request</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
-              </button>
+              </Button3D>
             </form>
           )}
         </div>

@@ -1,27 +1,30 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { RunProgress,TestRun,TestRunResult } from "@proofscale/shared";
 import { motion } from "framer-motion";
 import {
-  Activity,
-  XCircle,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  Loader2,
-  Plus,
-  ArrowUpRight,
-  Globe,
-  Play,
-  ShieldCheck,
-  ListOrdered,
-  X
+Activity,
+AlertTriangle,
+ArrowUpRight,
+CheckCircle2,
+Clock,
+Globe,
+ListOrdered,
+Play,
+Plus,
+ShieldCheck,
+X,
+XCircle
 } from "lucide-react";
-import { LoadingDots } from "./LoadingDots";
+import { useEffect,useMemo,useState } from "react";
 import { RunPulse } from "../motion";
-import { TestRun, TestRunResult, RunProgress } from "@proofscale/shared";
 import { testExecApi } from "../utils/api";
+import { LiveTelemetryPanel } from "./dashboard/LiveTelemetryPanel";
+import { useRunStatus } from "./navigation/RunStatusContext";
+import { Button3D } from './ui/Button3D';
+import { WaveDots } from "./ui/WaveDots";
 
 interface LiveRunMonitorViewProps {
   projectId: string;
+  compact?: boolean; scores?: Record<string, number | null>; onOpenMonitor?: () => void;
   onSelectRun?: (runId: string) => void;
   onNavigateToBuilder?: (planId?: string) => void;
 }
@@ -91,7 +94,7 @@ function RunProgressBar({ status, progress }: { status: string; progress?: RunPr
         style={{ background: "var(--field)", border: "1px solid var(--border)", boxShadow: "var(--inset-shadow)" }}
       >
         <motion.div
-          className={`h-full rounded-full ${barGradient}`}
+          className="h-full rounded-full bg-signal-indigo origin-left"
           style={{
             boxShadow: status === "running" ? "0 0 12px rgba(34,211,238,0.7)" : undefined,
             background:
@@ -101,7 +104,7 @@ function RunProgressBar({ status, progress }: { status: string; progress?: RunPr
                 ? "linear-gradient(90deg, var(--success), var(--mint))"
                 : undefined
           }}
-          animate={{ width: `${percent}%` }}
+          animate={{ scaleX: percent / 100 }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         />
       </div>
@@ -109,7 +112,7 @@ function RunProgressBar({ status, progress }: { status: string; progress?: RunPr
   );
 }
 
-export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder }: LiveRunMonitorViewProps) {
+export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder, compact = false, scores, onOpenMonitor }: LiveRunMonitorViewProps) {
   const [runs, setRuns] = useState<TestRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -118,6 +121,12 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
   const [confirmProdRun, setConfirmProdRun] = useState<{ planId: string; planName: string } | null>(null);
   const [startingPlanId, setStartingPlanId] = useState<string | null>(null);
 
+  const { publish } = useRunStatus();
+  useEffect(() => {
+    const current = runs.find(r => ACTIVE_STATES.includes(r.status)) ?? runs[0];
+    if (!current) return;
+    publish(old => ({ id: current.id, status: current.status, percent: current.progress?.durationSeconds ? Math.min(100, Math.round(current.progress.elapsedSeconds / current.progress.durationSeconds * 100)) : undefined, score: scores?.[current.id] ?? (old?.id === current.id ? old.score : null) }));
+  }, [runs, scores, publish]);
   const hasActive = runs.some(r => ACTIVE_STATES.includes(r.status));
 
   // Poll run list while anything is active; otherwise a slower refresh.
@@ -217,7 +226,7 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
     if (["starting", "running"].includes(status)) {
       return (
         <span className="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-signal-indigo-soft text-signal-indigo border border-signal-indigo/30 inline-flex items-center space-x-1">
-          <Loader2 className="h-3 w-3 animate-spin" />
+          <WaveDots />
           <span className="capitalize">{status}...</span>
         </span>
       );
@@ -250,6 +259,7 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
   const metricRun = useMemo(() => runs.find(r => r.result) || null, [runs]);
   const result: TestRunResult | null = metricRun?.result || null;
   const recording = hasActive;
+  if (compact) return <LiveTelemetryPanel runs={runs} loading={loading} error={actionError} onOpen={onOpenMonitor} onPlan={onNavigateToBuilder} />;
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 pb-12">
@@ -274,6 +284,7 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
         </div>
       </div>
 
+      <LiveTelemetryPanel runs={runs} loading={loading} error={actionError} onPlan={onNavigateToBuilder} />
       {/* Metric tiles — real measured values only; em-dash when no run exists. */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="glass-panel p-5 space-y-1">
@@ -355,14 +366,14 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
             <p className="text-xs text-text-muted">Only approved plans can start. Create or approve plans in the builder.</p>
           </div>
           {onNavigateToBuilder && (
-            <button
+            <Button3D variant="ghost"
               type="button"
               onClick={() => onNavigateToBuilder()}
               className="btn-glass-secondary text-xs py-1.5 px-3 cursor-pointer flex items-center gap-1"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create New Plan</span>
-            </button>
+            </Button3D>
           )}
         </div>
 
@@ -370,14 +381,14 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
           <div className="p-8 text-center space-y-3">
             <p className="text-xs text-text-muted font-mono">No test plans found for this project yet.</p>
             {onNavigateToBuilder && (
-              <button
+              <Button3D variant="primary"
                 type="button"
                 onClick={() => onNavigateToBuilder()}
                 className="btn-solid-primary text-xs py-2 px-4 cursor-pointer inline-flex"
               >
                 <Plus className="h-4 w-4 mr-1.5" />
                 <span>Create Your First Test Plan</span>
-              </button>
+              </Button3D>
             )}
           </div>
         ) : (
@@ -411,7 +422,7 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
                   >
                     {plan.environment}
                   </span>
-                  <button
+                  <Button3D variant="primary"
                     type="button"
                     onClick={() => handleLaunchRun(plan.id, plan.name, plan.environment)}
                     disabled={plan.status !== "approved" || startingPlanId === plan.id}
@@ -420,7 +431,7 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
                   >
                     <Play className="h-3.5 w-3.5" />
                     <span>{startingPlanId === plan.id ? "Queueing..." : "Launch Run"}</span>
-                  </button>
+                  </Button3D>
                 </div>
               </div>
             ))}
@@ -442,7 +453,7 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
 
         {loading ? (
           <div className="p-8 flex justify-center">
-            <LoadingDots size="sm" label="Loading test runs..." />
+            <WaveDots size="sm" label="Loading test runs..." />
           </div>
         ) : runs.length === 0 ? (
           <div className="p-12 text-center text-sm text-text-muted font-mono space-y-2">
@@ -534,13 +545,13 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
                       )}
 
                       {run.status === "completed" && (
-                        <button
+                        <Button3D variant="primary"
                           onClick={() => onSelectRun?.(run.id)}
                           className="btn-solid-primary text-xs py-1.5 px-3.5 cursor-pointer flex items-center gap-1"
                         >
                           <span>View Report</span>
                           <ArrowUpRight className="h-3.5 w-3.5" />
-                        </button>
+                        </Button3D>
                       )}
                     </div>
                   </div>
@@ -591,21 +602,21 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
             </p>
 
             <div className="flex gap-3 pt-2">
-              <button
+              <Button3D variant="ghost"
                 type="button"
                 onClick={() => setConfirmProdRun(null)}
                 className="btn-glass-secondary flex-1 justify-center cursor-pointer"
               >
                 Cancel
-              </button>
-              <button
+              </Button3D>
+              <Button3D variant="danger"
                 type="button"
                 onClick={handleConfirmProductionRun}
                 className="btn-destructive flex-1"
               >
                 <XCircle className="h-3.5 w-3.5" />
                 <span>Yes, Run on Production</span>
-              </button>
+              </Button3D>
             </div>
           </div>
         </div>
