@@ -26,6 +26,7 @@ class RootErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    window.dispatchEvent(new Event("ratecap:ready"));
     console.error("Uncaught runtime error in application root:", error, errorInfo);
   }
 

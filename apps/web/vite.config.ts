@@ -1,8 +1,16 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+// @ts-ignore - build helper runs in Node, outside the browser TypeScript project.
+import { buildBoardUiStyles } from '../../scripts/build-boardui.mjs';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'ratecap-boardui-preview',
+    async buildStart() { await buildBoardUiStyles(); },
+    async handleHotUpdate({ file }) {
+      if (file.includes('/dashboard-v2/') && /\.[jt]sx?$/.test(file)) await buildBoardUiStyles();
+    }
+  }],
   define: {
     "process.env": {}
   },

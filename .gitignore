@@ -20,6 +20,7 @@ build
 *.db
 *.log
 npm-debug.log*
+apps/web/src/components/dashboard-v2/boardui.generated.css
 yarn-debug.log*
 yarn-error.log*
 

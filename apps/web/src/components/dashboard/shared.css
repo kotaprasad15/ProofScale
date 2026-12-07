@@ -1,0 +1,14 @@
+.mission-control .panel-title { padding:16px 20px; }.panel-title h2 { display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;letter-spacing:-.01em;color:var(--text); }.panel-title .mono { font-size:8px; }.panel-helper { font-size:10px;color:var(--muted);line-height:1.6; }.live-panel .panel-title .text-action { margin-left:auto; }.mission-table td > span:not(.neutral-chip) { display:block;font-size:9px;color:var(--muted);margin-top:5px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.panel-empty { padding:32px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px; }.panel-empty > svg { color:var(--muted); }.panel-empty h3 { font-size:18px;font-weight:500; }.panel-empty p { font-size:12px;color:var(--muted);line-height:1.7;max-width:400px; }.panel-empty .button-3d { font-size:11px;margin-top:8px; }.kill-switch-compact { position:relative;display:flex;align-items:center;gap:20px; }.kill-status { display:flex;gap:8px;align-items:center;color:var(--muted);font-size:9px; }.kill-switch-compact .button-3d { font-size:10px;min-height:34px;padding:10px 14px; }.kill-switch-full { position:relative;display:grid;gap:20px;padding:24px; }.kill-switch-full h2 { display:flex;align-items:center;gap:12px;font-size:18px; }.kill-switch-full p { font-size:12px;margin-top:8px;color:var(--muted); }.kill-switch-full > .hold-control { justify-self:start; }.kill-error { position:absolute;bottom:calc(100% + 16px);right:0;background:var(--surface);border:1px solid var(--border);padding:12px;max-width:320px;font-size:11px;border-radius:8px; }.kill-error button { margin-left:12px;text-decoration:underline; }
+@media(max-width:1150px) {.kill-status { display:none; }
+}
+@media(max-width:850px) {.runs-panel .panel-title { flex-wrap:wrap; }
+}
+@media(max-width:640px) {.mission-control .panel-title { padding:16px;gap:8px; }.live-panel .panel-title { flex-wrap:wrap; }.live-panel .panel-title .text-action { margin-left:0; }.panel-title h2 { font-size:11px; }.kill-switch-compact .button-3d { font-size:9px;padding:10px; }.kill-switch-compact { gap:0; }.kill-error { right:0;max-width:280px; }
+}
+@media(max-width:640px) {
+ .mission-table td > span:not(.neutral-chip) { max-width:100%; }
+ .island-live .brand-logo > span { display:none; }
+ .island-live .brand-logo-full > svg { display:block; }
+ .island-live .island-trigger > .mono { white-space:nowrap; }
+}

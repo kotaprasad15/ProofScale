@@ -3,13 +3,16 @@ import { httpBatchLink } from "@trpc/client";
 import React,{ useCallback,useEffect,useState } from "react";
 import { HomeView } from "./components/HomeView";
 import { KillSwitchView } from "./components/KillSwitchView";
-import { Layout } from "./components/Layout";
 import { Button3D } from './components/ui/Button3D';
 import { WaveDots } from "./components/ui/WaveDots";
 import { demoUser,getDemoRole,isPublicAuthOperation,setDemoRole,workspaceFetch,type DemoRole } from './demo/session';
 import { useNotifications } from "./hooks/useNotifications";
 import { clearSessionCredentials,hasSessionCredentials,mutationHeaders,savedUser,sessionHeaders } from './utils/session';
 import { trpc } from "./utils/trpc";
+import { toCurrentWorkspacePath, workspaceTab } from './utils/dashboardVersion';
+const DashboardV2Layout = React.lazy(() => import('./components/dashboard-v2/DashboardV2Layout').then(m => ({ default: m.DashboardV2Layout })));
+const DashboardV2Overview = React.lazy(() => import('./components/dashboard-v2/DashboardV2Overview').then(m => ({ default: m.DashboardV2Overview })));
+const DashboardV2Workspace = React.lazy(() => import('./components/dashboard-v2/DashboardV2Workspace').then(m => ({ default: m.DashboardV2Workspace })));
 const LoginView = React.lazy(() => import("./components/LoginView").then(m => ({ default: m.LoginView })));
 const OnboardingView = React.lazy(() => import("./components/OnboardingView").then(m => ({ default: m.OnboardingView })));
 const OrganizationSettingsView = React.lazy(() => import("./components/OrganizationSettingsView").then(m => ({ default: m.OrganizationSettingsView })));
@@ -20,7 +23,6 @@ const ReportDetailView = React.lazy(() => import("./components/ReportDetailView"
 const RunComparisonView = React.lazy(() => import("./components/RunComparisonView").then(m => ({ default: m.RunComparisonView })));
 const DocsView = React.lazy(() => import("./components/DocsView").then(m => ({ default: m.DocsView })));
 const FaqView = React.lazy(() => import("./components/FaqView").then(m => ({ default: m.FaqView })));
-const DashboardOverview = React.lazy(() => import("./components/DashboardOverview").then(m => ({ default: m.DashboardOverview })));
 const HistoryView = React.lazy(() => import("./components/HistoryView").then(m => ({ default: m.HistoryView })));
 const SchedulesView = React.lazy(() => import("./components/SchedulesView").then(m => ({ default: m.SchedulesView })));
 
@@ -43,7 +45,7 @@ interface RouteState {
 }
 
 function parseLocationToRoute(): RouteState {
-  const pathname = window.location.pathname || "/";
+  const pathname = toCurrentWorkspacePath(window.location.pathname || "/");
   const searchParams = new URLSearchParams(window.location.search);
   const runId = searchParams.get("runId");
   const planId = searchParams.get("planId");
@@ -64,9 +66,7 @@ function parseLocationToRoute(): RouteState {
     return { path: "/faq", tab: "projects", runId: null, planId: null };
   }
 
-  const cleanTab = pathname.replace("/", "");
-  const validTabs = ["projects", "targets", "plans", "runs", "reports", "organization", "settings", "history", "schedules"];
-  const tab = cleanTab === "dashboard" || !validTabs.includes(cleanTab) ? "projects" : cleanTab;
+  const tab = workspaceTab(pathname);
 
   return {
     path: pathname,
@@ -97,6 +97,7 @@ function MainApp({
   });
   const projectsQuery = trpc.projects.list.useQuery();
   const selectWorkspaceMutation = trpc.auth.selectWorkspace.useMutation();
+  const navigateWorkspace = (path: string) => onNavigate(toCurrentWorkspacePath(path));
 
   // Real-time notifications, presence heartbeats, and web push hook
   // MUST be called unconditionally at top level to satisfy Rules of Hooks (prevents React Error #310)
@@ -104,15 +105,15 @@ function MainApp({
   const notifications = useNotifications(currentUser.id, activeOrgId);
 
   const handleSelectRun = (runId: string) => {
-    onNavigate(`/reports?runId=${runId}`);
+    navigateWorkspace(`/reports?runId=${runId}`);
   };
 
   const handleBackFromReport = () => {
-    onNavigate("/reports");
+    navigateWorkspace("/reports");
   };
 
   const handleTabChange = (tab: string) => {
-    onNavigate(`/${tab}`);
+    navigateWorkspace(`/${tab}`);
   };
 
   const handleSelectOrg = async (orgId: string) => {
@@ -175,8 +176,10 @@ function MainApp({
   // Dynamically resolve active project ID
   const projectId = authData?.activeProjectId || authData?.projects?.[0]?.id || projectsQuery.data?.[0]?.id || "proj_demo_01";
 
+  const WorkspaceLayout = DashboardV2Layout;
+  const WorkspacePage = !route.runId ? DashboardV2Workspace : CurrentWorkspacePage;
   return (
-    <Layout
+    <WorkspaceLayout
       canControlKillSwitch={authData?.user?.role === "admin"}
       activeTab={activeTab}
       onTabChange={handleTabChange}
@@ -190,23 +193,24 @@ function MainApp({
       onGoHome={onGoHome}
       toasts={notifications.toasts}
       onDismissToast={notifications.dismissToast}
-      onNavigate={onNavigate}
+      onNavigate={navigateWorkspace}
     >
-      {activeTab === "projects" && <DashboardOverview projectId={projectId} onNavigate={handleTabChange} isTester={isTester} />}
+      <WorkspacePage key={activeTab} section={activeTab} projectId={projectId} onNavigate={handleTabChange}>
+      {activeTab === "projects" && <DashboardV2Overview projectId={projectId} onNavigate={handleTabChange} isTester={isTester}/>}
       {activeTab === "targets" && <TargetRegistrationView projectId={projectId} />}
       {activeTab === "plans" && (
         <TestPlanBuilderView
           projectId={projectId}
           initialPlanId={route.planId || undefined}
-          onPlanCreated={() => onNavigate("/runs")}
-          onLaunchRun={() => onNavigate("/runs")}
+          onPlanCreated={() => navigateWorkspace("/runs")}
+          onLaunchRun={() => navigateWorkspace("/runs")}
         />
       )}
       {activeTab === "runs" && (
         <LiveRunMonitorView
           projectId={projectId}
           onSelectRun={handleSelectRun}
-          onNavigateToBuilder={(planId) => onNavigate(planId ? `/plans?planId=${planId}` : "/plans")}
+          onNavigateToBuilder={(planId) => navigateWorkspace(planId ? `/plans?planId=${planId}` : "/plans")}
         />
       )}
       {activeTab === "organization" && <OrganizationSettingsView organizationId={selectedOrgId || authData?.activeOrganizationId || "org_default_01"} />}
@@ -284,11 +288,17 @@ function MainApp({
           {authData?.user?.role === 'admin' && <KillSwitchView />}
         </div>
       )}
-    </Layout>
+      </WorkspacePage>
+    </WorkspaceLayout>
   );
 }
 
+function CurrentWorkspacePage({ children }: { children: React.ReactNode; section: string; projectId: string; onNavigate: (tab: string) => void }) {
+  return <>{children}</>;
+}
+
 export function App() {
+  useEffect(() => { window.dispatchEvent(new Event('ratecap:ready')); }, []);
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(() => {
     return demoUser() || (hasSessionCredentials() ? savedUser() : null);
   });
@@ -328,6 +338,7 @@ export function App() {
   }, []);
 
   const navigateTo = useCallback((newPath: string, options?: { replace?: boolean }) => {
+    newPath = toCurrentWorkspacePath(newPath);
     if (options?.replace) {
       window.history.replaceState(null, "", newPath);
     } else {
@@ -336,6 +347,12 @@ export function App() {
     setRoute(parseLocationToRoute());
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
+
+  useEffect(() => {
+    const current = window.location.pathname + window.location.search + window.location.hash;
+    const canonical = toCurrentWorkspacePath(current);
+    if (canonical !== current) navigateTo(canonical, { replace: true });
+  }, [navigateTo]);
 
   const handleLogin = (user: SessionUser) => {
     setDemoRole(null);

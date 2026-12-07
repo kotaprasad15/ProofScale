@@ -7,7 +7,7 @@ import { ScoreRing,SkeletonPanel } from "../motion";
 import { Skeleton } from "../motion/Skeleton";
 import { testExecApi } from "../utils/api";
 import { trpc } from "../utils/trpc";
-import { CategoryBreakdown } from './dashboard/CategoryBreakdown';
+import { V2CategoryBreakdown as CategoryBreakdown } from './dashboard-v2/WorkspacePanels';
 import { trackShare } from "./dashboard/shareState";
 import { Button3D } from './ui/Button3D';
 import { Modal } from './ui/Modal';

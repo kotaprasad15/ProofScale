@@ -1,0 +1,291 @@
+{
+  "source": "https://www.boardui.com/r",
+  "retrieved": "2026-12-07",
+  "components": [
+    {
+      "name": "theme",
+      "dependencies": [],
+      "files": [
+        "styles/theme.css"
+      ]
+    },
+    {
+      "name": "typography",
+      "dependencies": [],
+      "files": [
+        "styles/typography.css"
+      ]
+    },
+    {
+      "name": "globals",
+      "dependencies": [],
+      "files": [
+        "styles/globals.css"
+      ]
+    },
+    {
+      "name": "cx",
+      "dependencies": [
+        "tailwind-merge@^3.6.0"
+      ],
+      "files": [
+        "utils/cx.ts"
+      ]
+    },
+    {
+      "name": "chip",
+      "dependencies": [],
+      "files": [
+        "components/base/badges/chip.tsx"
+      ]
+    },
+    {
+      "name": "template-copy",
+      "dependencies": [],
+      "files": [
+        "components/foundations/template-copy/template-copy.tsx"
+      ]
+    },
+    {
+      "name": "direction",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/foundations/direction/direction.tsx"
+      ]
+    },
+    {
+      "name": "tooltip",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/tooltip/tooltip.tsx"
+      ]
+    },
+    {
+      "name": "use-count-up",
+      "dependencies": [],
+      "files": [
+        "hooks/use-count-up.ts"
+      ]
+    },
+    {
+      "name": "stat-cards",
+      "dependencies": [
+        "@remixicon/react@^4.9.0",
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/application/dashboard/stat-cards.tsx"
+      ]
+    },
+    {
+      "name": "input",
+      "dependencies": [
+        "@remixicon/react@^4.9.0",
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/input/hint-text.tsx",
+        "components/base/input/input.tsx",
+        "components/base/input/label.tsx"
+      ]
+    },
+    {
+      "name": "spinner",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/spinner/spinner.tsx"
+      ]
+    },
+    {
+      "name": "progress",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/progress/progress.tsx"
+      ]
+    },
+    {
+      "name": "meter",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/meter/meter.tsx"
+      ]
+    },
+    {
+      "name": "kbd",
+      "dependencies": [],
+      "files": [
+        "components/base/kbd/kbd.tsx"
+      ]
+    },
+    {
+      "name": "scroll-fade",
+      "dependencies": [],
+      "files": [
+        "components/foundations/scroll-fade/scroll-fade.tsx"
+      ]
+    },
+    {
+      "name": "command-palette",
+      "dependencies": [
+        "@remixicon/react@^4.9.0",
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/command-palette/command-palette.tsx"
+      ]
+    },
+    {
+      "name": "table",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/table/table.tsx"
+      ]
+    },
+    {
+      "name": "directional-icon",
+      "dependencies": [
+        "@remixicon/react@^4.9.0"
+      ],
+      "files": [
+        "utils/directional-icon.ts"
+      ]
+    },
+    {
+      "name": "button",
+      "dependencies": [],
+      "files": [
+        "components/base/buttons/button.tsx"
+      ]
+    },
+    {
+      "name": "pagination",
+      "dependencies": [
+        "@remixicon/react@^4.9.0"
+      ],
+      "files": [
+        "components/base/pagination/pagination.tsx"
+      ]
+    },
+    {
+      "name": "chevrons",
+      "dependencies": [],
+      "files": [
+        "components/foundations/icons/chevrons.tsx"
+      ]
+    },
+    {
+      "name": "use-dismiss-on-outside-press",
+      "dependencies": [],
+      "files": [
+        "utils/use-dismiss-on-outside-press.ts"
+      ]
+    },
+    {
+      "name": "select",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/dropdown/menu-styles.ts",
+        "components/base/select/select.tsx"
+      ]
+    },
+    {
+      "name": "close-button",
+      "dependencies": [],
+      "files": [
+        "components/base/buttons/close-button.tsx"
+      ]
+    },
+    {
+      "name": "search-field",
+      "dependencies": [
+        "@remixicon/react@^4.9.0",
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/search-field/search-field.tsx"
+      ]
+    },
+    {
+      "name": "avatar",
+      "dependencies": [],
+      "files": [
+        "components/base/avatar/avatar.tsx"
+      ]
+    },
+    {
+      "name": "modal",
+      "dependencies": [
+        "@remixicon/react@^4.9.0",
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/modal/modal.tsx"
+      ]
+    },
+    {
+      "name": "drawer",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/drawer/drawer.tsx"
+      ]
+    },
+    {
+      "name": "tabs",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/tabs/pill-tab.tsx",
+        "components/base/tabs/tabs.tsx"
+      ]
+    },
+    {
+      "name": "skeleton",
+      "dependencies": [],
+      "files": [
+        "components/base/skeleton/skeleton.tsx"
+      ]
+    },
+    {
+      "name": "segmented-control",
+      "dependencies": [
+        "react-aria-components@^1.17.0"
+      ],
+      "files": [
+        "components/base/segmented-control/segmented-control.tsx"
+      ]
+    },
+    {
+      "name": "notification-center",
+      "dependencies": [
+        "@remixicon/react@^4.9.0"
+      ],
+      "files": [
+        "components/application/notification-center/notification-center.tsx"
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "dependencies": [],
+      "files": [
+        "components/base/breadcrumb/breadcrumb.tsx"
+      ]
+    }
+  ]
+}

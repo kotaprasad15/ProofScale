@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { trpc } from "../utils/trpc";
-import { RunsTable } from "./dashboard/RunsTable";
+import { V2RunsTable } from "./dashboard-v2/WorkspacePanels";
 
 interface RunComparisonViewProps {
   projectId: string; onSelectRun?: (id: string) => void;
@@ -30,7 +30,7 @@ export function RunComparisonView({ projectId, onSelectRun }: RunComparisonViewP
         </p>
       </div>
 
-      <RunsTable runs={runsQuery.data ?? []} onSelect={id => onSelectRun?.(id)} />
+      <V2RunsTable runs={runsQuery.data ?? []} reportsOnly onNavigate={tab => { const id = new URLSearchParams(tab.split('?')[1]).get('runId'); if (id) onSelectRun?.(id); }} />
       {/* Selectors Grid */}
       <div className="glass-panel p-6 sm:p-8 space-y-6">
         <h3 className="text-sm font-semibold text-text-primary uppercase font-mono">Select Runs for Differential Analysis</h3>

@@ -17,7 +17,7 @@ XCircle
 import { useEffect,useMemo,useState } from "react";
 import { RunPulse } from "../motion";
 import { testExecApi } from "../utils/api";
-import { LiveTelemetryPanel } from "./dashboard/LiveTelemetryPanel";
+import { V2Telemetry as LiveTelemetryPanel } from "./dashboard-v2/V2Telemetry";
 import { useRunStatus } from "./navigation/RunStatusContext";
 import { Button3D } from './ui/Button3D';
 import { WaveDots } from "./ui/WaveDots";
@@ -25,6 +25,7 @@ import { WaveDots } from "./ui/WaveDots";
 interface LiveRunMonitorViewProps {
   projectId: string;
   compact?: boolean; scores?: Record<string, number | null>; onOpenMonitor?: () => void;
+  telemetryComponent?: typeof LiveTelemetryPanel;
   onSelectRun?: (runId: string) => void;
   onNavigateToBuilder?: (planId?: string) => void;
 }
@@ -112,7 +113,7 @@ function RunProgressBar({ status, progress }: { status: string; progress?: RunPr
   );
 }
 
-export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder, compact = false, scores, onOpenMonitor }: LiveRunMonitorViewProps) {
+export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder, compact = false, scores, onOpenMonitor, telemetryComponent: Telemetry = LiveTelemetryPanel }: LiveRunMonitorViewProps) {
   const [runs, setRuns] = useState<TestRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -259,7 +260,7 @@ export function LiveRunMonitorView({ projectId, onSelectRun, onNavigateToBuilder
   const metricRun = useMemo(() => runs.find(r => r.result) || null, [runs]);
   const result: TestRunResult | null = metricRun?.result || null;
   const recording = hasActive;
-  if (compact) return <LiveTelemetryPanel runs={runs} loading={loading} error={actionError} onOpen={onOpenMonitor} onPlan={onNavigateToBuilder} />;
+  if (compact) return <Telemetry runs={runs} loading={loading} error={actionError} onOpen={onOpenMonitor} onPlan={onNavigateToBuilder} />;
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 pb-12">
