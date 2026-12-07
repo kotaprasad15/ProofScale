@@ -24,11 +24,29 @@ export function useHomeScroll(root: RefObject<HTMLElement | null>) {
         ticker = time => lenis!.raf(time * 1000);
         gsap.ticker.add(ticker); gsap.ticker.lagSmoothing(0);
         const pin = root.current!.querySelector<HTMLElement>('.story-pin');
-        const track = root.current!.querySelector('.story-track');
+        const panes = Array.from(root.current!.querySelectorAll<HTMLElement>('.story-pane'));
         const cover = root.current!.querySelector('.plot-cover');
         gsap.set(cover, { xPercent: 0 });
+        let activePane = -1;
+        const updateStory = (progress: number) => {
+          // Slide the type inside its own column; cards never leave the container.
+          const shift = gsap.utils.clamp(0, 1, (progress - .15) / .7);
+          const nextPane = shift < .5 ? 0 : 1;
+          panes.forEach((pane, index) => {
+            gsap.set(pane.querySelector('h2'), { xPercent: index === 0 ? -110 * shift : 110 * (1 - shift) });
+            // Keep readable copy and solid cards fully opaque, including mid-scroll.
+            gsap.set(pane.querySelectorAll('.eyebrow, .story-details, .story-card'), { opacity: index === nextPane ? 1 : 0 });
+            if (nextPane !== activePane) {
+              pane.setAttribute('aria-hidden', String(index !== nextPane));
+              pane.inert = index !== nextPane;
+            }
+          });
+          activePane = nextPane;
+          gsap.set(cover, { xPercent: gsap.utils.clamp(0, 100, (progress - .45) / .4 * 100) });
+        };
+        updateStory(0);
         ScrollTrigger.create({ trigger: pin, start: 'top top', end: () => '+=' + window.innerHeight * 1.6, pin: true, invalidateOnRefresh: true,
-          onUpdate: self => { gsap.set(track, { xPercent: -50 * self.progress }); gsap.set(cover, { xPercent: Math.min(100, Math.max(0, (self.progress - .35) / .5 * 100)) }); } });
+          onUpdate: self => updateStory(self.progress) });
         const card = root.current!.querySelector('.report-preview');
         gsap.fromTo(card, { rotationX: 16, rotationY: -16, scale: .82, y: 64 }, { rotationX: 0, rotationY: 0, scale: 1, y: 0, ease: 'none', scrollTrigger: { trigger: '.prove-section', start: 'top 85%', end: 'center 48%', scrub: true } });
         const fills = Array.from(root.current!.querySelectorAll<HTMLElement>('[data-score-fill]'));
@@ -41,7 +59,7 @@ export function useHomeScroll(root: RefObject<HTMLElement | null>) {
         gsap.set('.plot-cover', { xPercent: 100 });
       }
       root.current!.querySelectorAll('[data-fade]').forEach(el => gsap.from(el, { y: 20, opacity: 0, duration: .6, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true } }));
-      return () => { if (ticker) gsap.ticker.remove(ticker); lenis?.destroy(); root.current?.classList.remove('scroll-enhanced'); root.current?.querySelectorAll<HTMLElement>('[data-count]').forEach(el => { el.textContent = el.dataset.count || ''; }); };
+      return () => { if (ticker) gsap.ticker.remove(ticker); lenis?.destroy(); root.current?.classList.remove('scroll-enhanced'); root.current?.querySelectorAll<HTMLElement>('.story-pane').forEach(pane => { pane.removeAttribute('aria-hidden'); pane.inert = false; }); root.current?.querySelectorAll<HTMLElement>('[data-count]').forEach(el => { el.textContent = el.dataset.count || ''; }); };
     }, root);
     const refresh = () => { if (alive) ScrollTrigger.refresh(); };
     document.fonts.ready.then(refresh);

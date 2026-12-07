@@ -30,7 +30,7 @@ void main() {
 }`;
 
 /** A single quad; no React state updates in the render loop. CSS remains if WebGL fails. */
-export function DitherBackground({ dim = false }: { dim?: boolean }) {
+export function DitherBackground({ page = false }: { page?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -116,5 +116,5 @@ export function DitherBackground({ dim = false }: { dim?: boolean }) {
       gl.deleteBuffer(buffer); gl.deleteProgram(program); shaders.forEach(s => gl.deleteShader(s));
     };
   }, []);
-  return <div className={`dither-background ${dim ? 'dither-dim' : ''}`} aria-hidden="true"><canvas ref={ref} /><div className="dither-scrim" /></div>;
+  return <div className={`dither-background ${page ? 'dither-page' : ''}`} aria-hidden="true"><canvas ref={ref} /><div className="dither-scrim" /></div>;
 }

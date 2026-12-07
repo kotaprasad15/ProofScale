@@ -12,6 +12,7 @@
     "dev": "npm run dev --workspaces --if-present",
     "dev:server": "npm run dev --workspace=apps/server",
     "dev:web": "npm run dev --workspace=apps/web",
+    "dev:demo": "node scripts/dev-demo.mjs",
     "dev:worker": "npm run dev --workspace=apps/worker",
     "dev:fixture": "npm run dev --workspace=apps/fixture-target",
     "db:push": "npm run db:push --workspace=packages/db",

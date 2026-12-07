@@ -15,8 +15,8 @@ interface LoginViewProps {
 }
 
 const DEMO_ACCOUNTS = [
-  { role: "Org Owner", email: "lead@acme.dev", desc: "Full workspace control" },
-  { role: "QA Tester", email: "qa.tester@acme.dev", desc: "Authorized runs only" }
+  { role: "Org Owner", email: "lead@acme.dev", desc: "Manage targets, plans and reports" },
+  { role: "QA Tester", email: "qa.tester@acme.dev", desc: "Run approved test plans" }
 ];
 
 export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: LoginViewProps) {
@@ -480,25 +480,27 @@ export function LoginView({ onLogin, onBackToHome, initialMode = "signin" }: Log
             </Button3D>
           </motion.form>
 
-          {import.meta.env.MODE === 'development' && import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true' && mode !== "forgot_password" && mode !== "reset_password" && (
+          {import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true' && mode === "signin" && (
             <div className="mt-7 pt-6" style={{ borderTop: "1px solid var(--border)" }}>
               <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--text-3)] mb-3">
                 Demo accounts · one-click
               </p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {DEMO_ACCOUNTS.map((d) => (
-                  <button
+                  <Button3D variant="ghost"
                     key={d.role}
                     type="button"
                     onClick={() => handleDemoLogin(d.email, d.role)}
                     disabled={isSubmitting}
-                    className="neo-btn p-3 text-left cursor-pointer disabled:opacity-50"
+                    className="!flex-col !items-start !gap-1 !p-3 text-left disabled:opacity-50"
                   >
                     <span className="block text-xs font-semibold" style={{ color: activeDemo === d.role ? "var(--accent)" : "var(--text-1)" }}>
                       {activeDemo === d.role ? "Signing in…" : d.role}
                     </span>
+                    <span className="font-mono text-[10px] text-[var(--muted)]">{d.email}</span>
                     <span className="block font-mono text-[9px] text-[var(--text-3)] mt-0.5 truncate">{d.desc}</span>
-                  </button>
+                    {activeDemo === d.role && <WaveDots label={`Signing in as ${d.role}`} />}
+                  </Button3D>
                 ))}
               </div>
             </div>
