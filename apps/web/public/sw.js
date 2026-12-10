@@ -1,4 +1,4 @@
-// RateCap Web Push Service Worker
+// Ratecap web push service worker
 self.addEventListener('push', (event) => {
   if (!event.data) return;
 
@@ -7,13 +7,13 @@ self.addEventListener('push', (event) => {
     payload = event.data.json();
   } catch (err) {
     payload = {
-      title: 'RateCap Notification',
+      title: 'Ratecap notification',
       body: event.data.text(),
       data: { url: '/' }
     };
   }
 
-  const title = payload.title || 'RateCap Alert';
+  const title = payload.title || 'Ratecap alert';
   const options = {
     body: payload.body || '',
     icon: payload.icon || '/favicon.svg',

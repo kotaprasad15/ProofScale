@@ -1,106 +1,54 @@
-import { MotionConfig } from "framer-motion";
-import React,{ Component,ErrorInfo,ReactNode } from "react";
-import ReactDOM from "react-dom/client";
-import { ThemeProvider } from "./components/home/ThemeContext";
-import { AppLoading } from "./components/ui/WaveDots";
-import "./index.css";
-const App = React.lazy(() => import("./App").then(module => ({ default: module.App })));
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/b612-mono/400.css';
+import '@fontsource/b612-mono/700.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/components.css';
 
-interface Props {
-  children: ReactNode;
-}
+import React, { Component, type ErrorInfo, type ReactNode } from 'react';
+import ReactDOM from 'react-dom/client';
+import { ThemeProvider } from './lib/theme';
+import { AppLoading } from './ui/Feedback';
 
-interface State {
-  hasError: boolean;
-  error: Error | null;
-}
+const App = React.lazy(() => import('./App').then(module => ({ default: module.App })));
 
-class RootErrorBoundary extends Component<Props, State> {
-  public state: State = {
-    hasError: false,
-    error: null
-  };
+class RootErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
 
-  public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
   }
 
-  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    window.dispatchEvent(new Event("ratecap:ready"));
-    console.error("Uncaught runtime error in application root:", error, errorInfo);
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    window.dispatchEvent(new Event('ratecap:ready'));
+    console.error('Ratecap could not render this page:', error, info);
   }
 
-  public render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{
-          minHeight: "100vh",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "var(--bg)",
-          color: "var(--text)",
-          fontFamily: "Space Grotesk, sans-serif",
-          padding: "2rem",
-          textAlign: "center"
-        }}>
-          <div style={{
-            maxWidth: "500px",
-            padding: "2rem",
-            borderRadius: "1rem",
-            background: "var(--surface)",
-            border: "1px solid var(--border)",
-            boxShadow: "0 20px 40px rgba(0,0,0,0.5)"
-          }}>
-            <h1 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.75rem", color: "var(--accent)" }}>
-              Ratecap
-            </h1>
-            <p style={{ fontSize: "0.9rem", color: "var(--muted)", marginBottom: "1.5rem", lineHeight: 1.6 }}>
-              A client runtime error was intercepted. You can reload the page or return to the main dashboard.
-            </p>
-            {this.state.error && (
-              <pre style={{
-                fontSize: "0.75rem",
-                background: "var(--bg)",
-                padding: "0.75rem",
-                borderRadius: "0.5rem",
-                color: "var(--text)",
-                overflowX: "auto",
-                marginBottom: "1.5rem",
-                textAlign: "left"
-              }}>
-                {this.state.error.message}
-              </pre>
-            )}
-            <button
-              onClick={() => { window.location.href = "/"; }}
-              style={{
-                padding: "0.6rem 1.4rem",
-                borderRadius: "0.5rem",
-                background: "var(--accent)",
-                color: "var(--accent-ink)",
-                border: "none",
-                fontWeight: 600,
-                cursor: "pointer",
-                fontSize: "0.85rem"
-              }}
-            >
-              Reload Application
-            </button>
-          </div>
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <main className="crash">
+        <div className="crash__panel">
+          <h1>This page stopped working</h1>
+          <p>Something in the page failed to load. Reloading usually fixes it. If it keeps happening, the message below helps us find the cause.</p>
+          <pre>{this.state.error.message}</pre>
+          <button className="btn btn--primary" type="button" onClick={() => window.location.reload()}>
+            Reload the page
+          </button>
         </div>
-      );
-    }
-
-    return this.props.children;
+      </main>
+    );
   }
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <RootErrorBoundary>
-      <ThemeProvider><MotionConfig reducedMotion="user"><React.Suspense fallback={<AppLoading />}><App /></React.Suspense></MotionConfig></ThemeProvider>
+      <ThemeProvider>
+        <React.Suspense fallback={<AppLoading />}>
+          <App />
+        </React.Suspense>
+      </ThemeProvider>
     </RootErrorBoundary>
-  </React.StrictMode>
+  </React.StrictMode>,
 );

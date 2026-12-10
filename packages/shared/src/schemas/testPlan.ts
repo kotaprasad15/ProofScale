@@ -104,8 +104,8 @@ export const PresetDefinitions: Record<z.infer<typeof TestProfileEnum>, {
   },
   short_soak: {
     name: "Short Soak Test",
-    description: "Sustained moderate load over 10 minutes to detect memory leaks or queue buildup.",
-    loadProfile: { virtualUsers: 15, durationSeconds: 600, rampUpSeconds: 30, timeoutMs: 5000 },
+    description: "Sustained moderate load over 5 minutes to detect memory leaks or queue buildup.",
+    loadProfile: { virtualUsers: 15, durationSeconds: 300, rampUpSeconds: 30, timeoutMs: 5000 },
     thresholds: { maxP95Ms: 1500, maxP99Ms: 3500, maxErrorRate: 0.01 }
   }
 };
