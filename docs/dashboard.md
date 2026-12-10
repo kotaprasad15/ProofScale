@@ -1,11 +1,20 @@
-# Ratecap dashboard
+# Ratecap workspace
 
-The approved BoardUI dashboard is the only workspace UI at /dashboard and the existing feature routes. Old /dashboard-v2 links redirect to the standard routes, preserving query strings and fragments.
+The signed-in workspace lives in `apps/web/src/app/`: five sections plus Settings.
 
-The desktop sidebar collapses to an icon rail using its header button. Its preference persists under ratecap_sidebar_collapsed. Mobile navigation uses an accessible menu sheet. Loaders use the Ratecap mark's three staggered blocks, with a static reduced-motion fallback.
+| Section | Address | Contains |
+|---|---|---|
+| Overview | `/dashboard` | Latest verdict, targets board, items that need attention, recent runs |
+| Targets | `/targets` | Targets with their permission status and latest score |
+| Plans | `/plans`, `/plans/new` | Plans, the four-step test builder, and Schedules (`?view=schedules`) |
+| Runs | `/runs` | Launcher, the selected live run, and every run |
+| Reports | `/reports` | Reports, Compare (`?view=compare`) and Trends (`?view=trends`) |
+| Settings | `/settings?section=…` | Account, notifications, alert rules, team, readiness policy, safety |
 
-The source folder retains its dashboard-v2 name to avoid unnecessary churn in the approved UI. Free MIT BoardUI sources and license are under its boardui folder. Charts use Recharts. scripts/build-boardui.mjs builds scoped Tailwind 4 styles; other pages retain Tailwind 3. Vite regenerates these styles automatically.
+Old addresses redirect and keep their query strings and fragments: `/history` goes to Reports › Trends, `/schedules` to Plans › Schedules, `/organization` to Settings › Team, and `/projects` and `/dashboard-v2/…` to the matching current page. The route table is `src/lib/routes.ts`.
 
-Auth, permissions, queries, polling and scoring remain in the existing feature views. Safety controls retain their existing permissions and hold confirmation.
+The kill switch appears in the run indicator for admins while a run is active, in Settings › Safety, and as a red banner on every page while it is on. It stops new and scheduled runs from starting; runs already in progress carry on.
 
-Checks: npm run typecheck; npm run build --workspace=apps/web; node --test scripts/dashboard-v2-routing.test.mjs.
+Public pages live in `src/site/`. `/share/:token` shows a shared report without sending the viewer's session, and `/share/sample` shows the demo workspace's sample report.
+
+Checks: `npm run typecheck`; `npm run build --workspace=apps/web`; `node node_modules/tsx/dist/cli.mjs --test apps/web/tests/*.test.ts`.

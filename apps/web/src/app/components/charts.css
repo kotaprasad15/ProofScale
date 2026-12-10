@@ -1,0 +1,277 @@
+/* ---------- Five weighted signals ---------- */
+.signals {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.signals__bar {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+}
+
+.signals--compact .signals__bar {
+  height: 8px;
+}
+
+.signals__segment {
+  position: relative;
+  flex-basis: 0;
+  overflow: hidden;
+  border-radius: 1px;
+  background: repeating-linear-gradient(135deg, var(--grid-major) 0 1px, transparent 1px 5px), var(--surface-2);
+}
+
+.signals__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.signals__legend {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+}
+
+.signals__legend > div {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.signals__legend dt {
+  color: var(--muted);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.signals__legend dd {
+  margin: 2px 0 0;
+  font-size: var(--fs-14);
+}
+
+.signals__legend dd span {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .signals__legend {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px var(--s-4);
+  }
+
+  .signals__legend > div {
+    display: contents;
+  }
+
+  .signals__legend dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+
+/* ---------- Readiness band ruler ---------- */
+.ruler {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 14px;
+  position: relative;
+}
+
+.ruler__track {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+
+.ruler__band {
+  flex-basis: 0;
+  border-radius: 1px;
+}
+
+.ruler__band--not-ready {
+  background: var(--bad);
+}
+
+.ruler__band--investigate {
+  background: repeating-linear-gradient(135deg, var(--bad) 0 2px, transparent 2px 6px);
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+
+.ruler__band--conditional {
+  background: repeating-linear-gradient(135deg, var(--ok) 0 2px, transparent 2px 6px);
+  box-shadow: inset 0 0 0 1px var(--ok);
+}
+
+.ruler__band--ready {
+  background: var(--ok);
+}
+
+.ruler__marker {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.ruler__ticks {
+  position: relative;
+  height: 14px;
+  color: var(--muted);
+  font-size: var(--fs-12);
+}
+
+.ruler__ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.ruler__ticks span:first-child {
+  transform: none;
+}
+
+.ruler__ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+/* ---------- Run plate ---------- */
+.plate {
+  position: relative;
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-5) var(--s-4);
+}
+
+.plate__strips {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.plate__axis {
+  position: relative;
+  height: 16px;
+  color: var(--muted);
+  font-size: var(--fs-12);
+}
+
+.plate__axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.plate__axis span:first-child {
+  transform: none;
+}
+
+.plate__axis span:last-child {
+  transform: translateX(-100%);
+}
+
+.plate__caption {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.strip {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.strip__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.strip__title {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+
+.strip__value {
+  font-size: var(--fs-16);
+}
+
+.strip__plot {
+  position: relative;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.strip__plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.strip__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.strip__area {
+  fill: var(--accent);
+  opacity: 0.1;
+}
+
+.strip--breached .strip__line {
+  stroke: var(--bad);
+}
+
+.strip--breached .strip__area {
+  fill: var(--bad);
+}
+
+.strip__limit {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  opacity: 0.7;
+}
+
+.strip__limit-label {
+  position: absolute;
+  right: 0;
+  transform: translateY(-120%);
+  padding: 0 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-12);
+  white-space: nowrap;
+}
+
+.strip__empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: calc(100% - 16px);
+  padding: 2px 8px;
+  border-radius: var(--r-stamp);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--fs-14);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.sparkline--empty {
+  display: inline-block;
+  width: auto;
+  height: auto;
+  color: var(--muted);
+  font-size: var(--fs-12);
+}

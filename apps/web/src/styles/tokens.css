@@ -1,0 +1,136 @@
+/*
+ * Ratecap design tokens.
+ *
+ * Six named colours, two typefaces. Everything else on the page is a tint or a
+ * shade of these, never a new hue.
+ *
+ *   Rig Slate     #1B2428  dark surfaces, the paint of a test machine
+ *   Graph Pad     #DDE5D3  engineering paper: light surfaces, text on slate
+ *   Sage Grid     #8EA394  secondary text and grid lines on slate
+ *   Ratecap Cyan  #22D3EE  the brand: main actions and applied load
+ *   Yield Red     #F0624B  failure, the 49-point cap, "Not ready"
+ *   Pass Green    #4FAE76  "Ready"
+ *
+ * On paper, cyan, red, green and sage switch to darker shades of the same hue
+ * so text keeps at least 4.5:1 contrast.
+ *
+ * Archivo (variable width) carries headings and UI. B612 Mono, drawn for
+ * cockpit displays, is only for measured values: ms, req/s, users, URLs, IDs.
+ */
+
+:root {
+  /* Named palette */
+  --rig: #1b2428;
+  --pad: #dde5d3;
+  --sage: #8ea394;
+  --cyan: #22d3ee;
+  --red: #f0624b;
+  --green: #4fae76;
+
+  /* Shades for use on paper */
+  --cyan-ink: #006a80;
+  --red-ink: #a93226;
+  --green-ink: #2a6a45;
+  --sage-ink: #4a5f51;
+
+  /* Type */
+  --font-sans: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'B612 Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --wide: 118%;
+  --extra-wide: 125%;
+
+  /* A classical scale: 12 14 16 18 21 24 30 36 48 60 72 */
+  --fs-12: 0.75rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-21: 1.3125rem;
+  --fs-24: 1.5rem;
+  --fs-30: 1.875rem;
+  --fs-36: 2.25rem;
+  --fs-48: 3rem;
+  --fs-60: 3.75rem;
+  --fs-72: 4.5rem;
+
+  /* Space on a 4px grid */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --s-10: 128px;
+
+  /* Radius follows hierarchy: paper is sharp, controls are soft */
+  --r-plate: 2px;
+  --r-stamp: 3px;
+  --r-field: 5px;
+  --r-control: 7px;
+  --r-dialog: 10px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+
+  --sidebar: 248px;
+  --topbar: 64px;
+}
+
+/* Rig: the dark theme. Also the homepage's fixed composition. */
+:root,
+[data-theme='dark'],
+.theme-rig {
+  color-scheme: dark;
+  --bg: var(--rig);
+  --surface: #222d32;
+  --surface-2: #2a363c;
+  --surface-3: #33414a;
+  --line: rgb(221 229 211 / 0.12);
+  --line-strong: rgb(221 229 211 / 0.24);
+  --grid: rgb(142 163 148 / 0.16);
+  --grid-major: rgb(142 163 148 / 0.3);
+  --text: var(--pad);
+  /* Sage tinted a quarter toward Graph Pad keeps secondary text at 4.8:1 or more on every raised surface. */
+  --muted: color-mix(in srgb, var(--sage) 75%, var(--pad));
+  --accent: var(--cyan);
+  --accent-ink: var(--rig);
+  --accent-soft: rgb(34 211 238 / 0.12);
+  --accent-line: rgb(34 211 238 / 0.42);
+  --ok: var(--green);
+  --ok-soft: rgb(79 174 118 / 0.14);
+  --bad: #f4735e;
+  --bad-soft: rgb(240 98 75 / 0.14);
+  --scrim: rgb(10 14 16 / 0.72);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 18px 40px -24px rgb(0 0 0 / 0.6);
+  --focus: var(--cyan);
+}
+
+/* Pad: the light theme, engineering paper. */
+[data-theme='light'],
+.theme-pad {
+  color-scheme: light;
+  --bg: var(--pad);
+  --surface: #eef2e9;
+  --surface-2: #e6ece0;
+  --surface-3: #d3dcc8;
+  --line: rgb(27 36 40 / 0.13);
+  --line-strong: rgb(27 36 40 / 0.26);
+  --grid: rgb(74 95 81 / 0.14);
+  --grid-major: rgb(74 95 81 / 0.28);
+  --text: var(--rig);
+  --muted: var(--sage-ink);
+  --accent: var(--cyan-ink);
+  --accent-ink: #f4f7f1;
+  --accent-soft: rgb(0 106 128 / 0.1);
+  --accent-line: rgb(0 106 128 / 0.4);
+  --ok: var(--green-ink);
+  --ok-soft: rgb(42 106 69 / 0.12);
+  --bad: var(--red-ink);
+  --bad-soft: rgb(169 50 38 / 0.1);
+  --scrim: rgb(27 36 40 / 0.5);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 16px 32px -24px rgb(27 36 40 / 0.35);
+  --focus: var(--cyan-ink);
+}
