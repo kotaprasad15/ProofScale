@@ -1,4 +1,7 @@
-import { CATEGORY_WEIGHTS, PresetDefinitions, TEST_EXEC_LIMITS } from '@proofscale/shared';
+// Narrow imports: the package root also loads zod, which public pages do not need.
+import { CATEGORY_WEIGHTS } from '@proofscale/shared/constants';
+import { TEST_EXEC_LIMITS } from '@proofscale/shared/limits';
+import { PresetDefinitions } from '@proofscale/shared/presets';
 import { fmtInt } from './format';
 
 export type VerdictTone = 'ready' | 'conditional' | 'investigate' | 'not-ready' | 'none';

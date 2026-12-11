@@ -47,10 +47,6 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 export function DocsPage({ signedIn }: { signedIn: boolean }) {
   const active = useActiveSection(SECTIONS.map(section => section.id));
-  useEffect(() => {
-    document.title = 'Documentation · Ratecap';
-  }, []);
-
   return (
     <div className="site">
       <SiteHeader signedIn={signedIn} current="/docs" showThemeToggle />

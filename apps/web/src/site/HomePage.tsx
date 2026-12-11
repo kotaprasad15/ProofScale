@@ -1,5 +1,3 @@
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Check } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { fmtInt, fmtSeconds } from '../lib/format';
@@ -12,7 +10,6 @@ import { SiteFooter, SiteHeader } from './SiteChrome';
 import './site.css';
 import './home.css';
 
-gsap.registerPlugin(ScrollTrigger);
 
 /* ---------------------------------------------------------------------------
  * The illustrated run: the Stress preset against the platform's rate ceiling.
@@ -150,56 +147,69 @@ function useRunAnimation() {
     const stage = root.querySelector<HTMLElement>('[data-ref="stage"]');
     const slip = root.querySelector<HTMLElement>('[data-ref="slip"]');
     const stamp = root.querySelector<HTMLElement>('[data-ref="stamp"]');
-    const mm = gsap.matchMedia();
+    // First paint shows the run's opening frame (or the finished run, for reduced motion).
+    // GSAP is fetched after that, so the headline does not wait for the animation library.
+    draw(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0);
+    let live = true;
+    let teardown = () => {};
 
-    // GSAP runs this only when a condition matches, so every width needs one.
-    mm.add({ wide: '(min-width: 1024px)', narrow: '(max-width: 1023.98px)', reduce: '(prefers-reduced-motion: reduce)' }, context => {
-      const { wide, reduce } = context.conditions as { wide: boolean; reduce: boolean };
-      if (reduce || !steps || !stage || !slip || !stamp) {
-        // The finished run, with the steps as a plain list.
-        root.dataset.motion = 'off';
-        draw(1);
-        return () => delete root.dataset.motion;
+    void Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([{ gsap }, { ScrollTrigger }]) => {
+      if (!live) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const mm = gsap.matchMedia();
+
+      // GSAP runs this only when a condition matches, so every width needs one.
+      mm.add({ wide: '(min-width: 1024px)', narrow: '(max-width: 1023.98px)', reduce: '(prefers-reduced-motion: reduce)' }, context => {
+        const { wide, reduce } = context.conditions as { wide: boolean; reduce: boolean };
+        if (reduce || !steps || !stage || !slip || !stamp) {
+          // The finished run, with the steps as a plain list.
+          root.dataset.motion = 'off';
+          draw(1);
+          return () => delete root.dataset.motion;
+        }
+
+        const state = { p: 0 };
+        const timeline = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+        timeline.to(state, { p: 1, duration: 1, onUpdate: () => draw(state.p) }, 0);
+        timeline.fromTo(slip, { yPercent: -102 }, { yPercent: 0, duration: 0.16, ease: 'power2.out' }, 0.79);
+        timeline.fromTo(stamp, { opacity: 0, scale: 1.7, rotate: -14 }, { opacity: 1, scale: 1, rotate: -4, duration: 0.05, ease: 'power4.out' }, 0.95);
+        draw(0);
+
+        if (wide) {
+          // The chart stays on screen (CSS sticky) while the four steps scroll past it.
+          root.dataset.motion = 'scrub';
+          ScrollTrigger.create({ trigger: steps, start: 'top 55%', end: 'bottom 55%', scrub: 0.5, animation: timeline });
+        } else {
+          // Phones: no pinning. The run plays once, in about seven seconds, when the chart comes into view.
+          root.dataset.motion = 'play';
+          timeline.timeScale(1 / 7);
+          ScrollTrigger.create({ trigger: stage, start: 'top 70%', once: true, onEnter: () => void timeline.play() });
+        }
+        return () => {
+          delete root.dataset.motion;
+        };
+      });
+
+      // Arriving at /#scoring from another page: jump there once the page has its final height.
+      const hash = window.location.hash.slice(1);
+      let frame = 0;
+      if (hash) {
+        frame = requestAnimationFrame(() => {
+          ScrollTrigger.refresh();
+          scrollToId(hash, { smooth: false, focus: false });
+        });
       }
+      document.fonts?.ready.then(() => live && ScrollTrigger.refresh());
 
-      const state = { p: 0 };
-      const timeline = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-      timeline.to(state, { p: 1, duration: 1, onUpdate: () => draw(state.p) }, 0);
-      timeline.fromTo(slip, { yPercent: -102 }, { yPercent: 0, duration: 0.16, ease: 'power2.out' }, 0.79);
-      timeline.fromTo(stamp, { opacity: 0, scale: 1.7, rotate: -14 }, { opacity: 1, scale: 1, rotate: -4, duration: 0.05, ease: 'power4.out' }, 0.95);
-      draw(0);
-
-      if (wide) {
-        // The chart stays on screen (CSS sticky) while the four steps scroll past it.
-        root.dataset.motion = 'scrub';
-        ScrollTrigger.create({ trigger: steps, start: 'top 55%', end: 'bottom 55%', scrub: 0.5, animation: timeline });
-      } else {
-        // Phones: no pinning. The run plays once, in about seven seconds, when the chart comes into view.
-        root.dataset.motion = 'play';
-        timeline.timeScale(1 / 7);
-        ScrollTrigger.create({ trigger: stage, start: 'top 70%', once: true, onEnter: () => void timeline.play() });
-      }
-      return () => {
-        delete root.dataset.motion;
+      teardown = () => {
+        cancelAnimationFrame(frame);
+        mm.revert();
       };
     });
 
-    // Arriving at /#scoring from another page: jump there once the page has its final height.
-    const hash = window.location.hash.slice(1);
-    let frame = 0;
-    if (hash) {
-      frame = requestAnimationFrame(() => {
-        ScrollTrigger.refresh();
-        scrollToId(hash, { smooth: false, focus: false });
-      });
-    }
-    let live = true;
-    document.fonts?.ready.then(() => live && ScrollTrigger.refresh());
-
     return () => {
       live = false;
-      cancelAnimationFrame(frame);
-      mm.revert();
+      teardown();
     };
   }, []);
 
@@ -785,10 +795,6 @@ function ClosingCta({ signedIn }: { signedIn: boolean }) {
 }
 
 export function HomePage({ signedIn }: { signedIn: boolean }) {
-  useEffect(() => {
-    document.title = 'Ratecap · Load tests with a hard ceiling';
-  }, []);
-
   return (
     <div className="site theme-rig home">
       <SiteHeader signedIn={signedIn} current="/" />

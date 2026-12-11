@@ -65,6 +65,10 @@ test('workspace pages carry their query parameters', () => {
   assert.deepEqual(parseRoute('/settings', '?section=safety'), { kind: 'app', tab: 'settings', page: 'index', params: { section: 'safety' } });
 });
 
-test('unknown addresses fall back to the overview', () => {
-  assert.deepEqual(parseRoute('/not-a-page'), { kind: 'app', tab: 'overview', page: 'index', params: {} });
+test('unknown addresses are not found', () => {
+  assert.deepEqual(parseRoute('/not-a-page'), { kind: 'notfound' });
+  assert.deepEqual(parseRoute('/reports/extra'), { kind: 'notfound' });
+  assert.deepEqual(parseRoute('/share/'), { kind: 'notfound' });
+  assert.deepEqual(parseRoute('/share/a/b'), { kind: 'notfound' });
+  assert.deepEqual(parseRoute('/share/%E0%A4%A'), { kind: 'notfound' });
 });

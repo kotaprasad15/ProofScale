@@ -12,6 +12,7 @@ export type Route =
   | { kind: 'docs' }
   | { kind: 'faq' }
   | { kind: 'share'; token: string }
+  | { kind: 'notfound' }
   | { kind: 'app'; tab: AppTab; page: 'index' | 'new'; params: Record<string, string> };
 
 const APP_PATHS: Record<string, AppTab> = {
@@ -71,14 +72,20 @@ export function canonicalPath(path: string): string {
 
 export function parseRoute(pathname: string, search = ''): Route {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  // Old addresses parse as the page they redirect to, so nothing flashes "not found" first.
+  const moved = canonicalPath(path);
+  if (moved !== path) {
+    const target = split(moved);
+    return parseRoute(target.pathname, target.search || search);
+  }
   if (path === '/' || path === '/home') return { kind: 'home' };
   if (path === '/signin') return { kind: 'signin' };
   if (path === '/signup') return { kind: 'signup' };
   if (path === '/docs') return { kind: 'docs' };
   if (path === '/faq') return { kind: 'faq' };
   if (path.startsWith('/share/')) {
-    const token = decodeURIComponent(path.slice('/share/'.length));
-    return { kind: 'share', token };
+    const token = safeDecode(path.slice('/share/'.length));
+    return token && !token.includes('/') ? { kind: 'share', token } : { kind: 'notfound' };
   }
 
   const params: Record<string, string> = {};
@@ -86,9 +93,21 @@ export function parseRoute(pathname: string, search = ''): Route {
     params[key] = value;
   });
   if (path === '/plans/new') return { kind: 'app', tab: 'plans', page: 'new', params };
-  const tab = APP_PATHS[path] ?? 'overview';
-  return { kind: 'app', tab, page: 'index', params };
+  const tab = APP_PATHS[path];
+  // Anything else is a real "not found", not a silent redirect, so search engines see a 404.
+  return tab ? { kind: 'app', tab, page: 'index', params } : { kind: 'notfound' };
 }
+
+function safeDecode(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return '';
+  }
+}
+
+/** Every workspace address, including old ones that redirect. The host serves the app for these. */
+export const APP_ROUTE_PATHS = [...Object.keys(APP_PATHS), '/plans/new', ...Object.keys(MOVED), '/dashboard-v2'];
 
 export function pathForTab(tab: AppTab): string {
   return tab === 'overview' ? '/dashboard' : `/${tab}`;

@@ -181,16 +181,6 @@ function toCertificate(report: PublicReport, sample: boolean): CertificateData {
   };
 }
 
-function useNoIndex() {
-  useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex, nofollow';
-    document.head.appendChild(meta);
-    return () => meta.remove();
-  }, []);
-}
-
 function ShareBar({ sample }: { sample: boolean }) {
   return (
     <div className="share-bar">
@@ -269,7 +259,6 @@ function LinkProblem({ error, onRetry }: { error: unknown; onRetry: () => void }
 
 export function SharePage({ token }: { token: string }) {
   const sample = token === 'sample';
-  useNoIndex();
   const query = useQuery({
     queryKey: ['public-report', token],
     queryFn: () => (sample ? loadSample() : fetchPublicReport(token)),
@@ -279,11 +268,12 @@ export function SharePage({ token }: { token: string }) {
 
   useEffect(() => {
     const previous = document.title;
-    if (query.data) document.title = `${query.data.plan.name || 'Readiness report'} · Ratecap report`;
+    // The sample keeps its own search title; private reports (never indexed) show the plan's name.
+    if (query.data && !sample) document.title = `${query.data.plan.name || 'Readiness report'} · Ratecap report`;
     return () => {
       document.title = previous;
     };
-  }, [query.data]);
+  }, [query.data, sample]);
 
   if (query.isLoading) {
     return (

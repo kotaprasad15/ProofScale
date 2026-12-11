@@ -7,10 +7,10 @@ import './styles/components.css';
 
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
+// Loaded with the entry, not on demand: every page needs it, and a separate request delayed first paint.
+import { App } from './App';
 import { ThemeProvider } from './lib/theme';
 import { AppLoading } from './ui/Feedback';
-
-const App = React.lazy(() => import('./App').then(module => ({ default: module.App })));
 
 class RootErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };

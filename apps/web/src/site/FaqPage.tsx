@@ -17,10 +17,6 @@ function matches(item: Faq, query: string) {
 
 export function FaqPage({ signedIn }: { signedIn: boolean }) {
   const [query, setQuery] = useState('');
-  useEffect(() => {
-    document.title = 'Questions · Ratecap';
-  }, []);
-
   const groups = useMemo(
     () => FAQ_GROUPS.map(group => ({ ...group, items: group.items.filter(item => matches(item, query.trim())) })).filter(group => group.items.length > 0),
     [query],
