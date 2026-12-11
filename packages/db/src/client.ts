@@ -65,6 +65,14 @@ if (isPostgres) {
     max: 20
   });
 
+  // An idle client can be dropped by the server or the Supabase pooler at any
+  // time. pg-pool re-emits that as an "error" event, and Node exits the process
+  // on an unhandled "error" event. Log it instead; the pool opens a new client
+  // on the next query.
+  pgPool.on("error", err => {
+    console.error("PostgreSQL idle client error (connection will be replaced):", err.message);
+  });
+
   // Automatically ensure all tables, RLS, and indexes exist
   runPgMigrations(cleanUrl).catch(err => {
     console.warn("Auto-migration notice (Postgres):", err.message);
