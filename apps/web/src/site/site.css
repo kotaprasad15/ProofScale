@@ -870,6 +870,38 @@
   gap: var(--s-4);
 }
 
+.auth__alt {
+  display: grid;
+  gap: var(--s-4);
+  margin-bottom: var(--s-4);
+}
+
+.auth__google {
+  gap: var(--s-3);
+}
+
+.auth__google-mark {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.auth__or {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.auth__or::before,
+.auth__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+}
+
 .auth__forgot {
   justify-self: start;
   /* 24px tall at least, so it meets the minimum touch target; the negative margin keeps its place. */

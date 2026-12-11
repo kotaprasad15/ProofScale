@@ -31,6 +31,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { allowPasswordReset, consumeAuthRateLimit } from '../services/authRateLimiter.js';
 import { authorizeProject } from '../services/resourceAuthorization.js';
+import { googleConfig, redeemHandoff } from '../services/googleAuth.js';
 
 
 export const authRouter = router({
@@ -361,6 +362,20 @@ export const authRouter = router({
   /**
    * Sign up new user with email, password, confirmPassword (encrypted in Supabase)
    */
+  /** Whether "Continue with Google" is configured on this server. */
+  googleAvailable: publicProcedure.query(() => ({ available: googleConfig() !== null })),
+
+  /** Trades the one-time code from the Google redirect for the session it opened. */
+  googleExchange: publicProcedure
+    .input(z.object({ code: z.string().min(16).max(128) }))
+    .mutation(async ({ input }) => {
+      const result = redeemHandoff(input.code);
+      if (!result) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "That Google sign-in has expired. Try again." });
+      }
+      return result;
+    }),
+
   signup: publicProcedure
     .input(
       z.object({

@@ -22,6 +22,7 @@ import { RealtimeNotificationManager } from "./services/notifications/RealtimeNo
 import { PresenceService } from "./services/presence/PresenceService.js";
 import { createTestExecutionRouter } from "./routes/testExecution.js";
 import { resolveSession } from './services/sessionService.js';
+import { createGoogleAuthRouter } from "./services/googleAuth.js";
 
 export function createApp() {
   const app = express();
@@ -168,6 +169,9 @@ export function createApp() {
     if (!authenticated && parseCookies(req.headers.cookie)[SessionSecurity.COOKIE_NAME]) res.clearCookie(SessionSecurity.COOKIE_NAME, { path: '/' });
     return res.json({ csrfToken: authenticated?.session.csrfToken || SessionSecurity.generateCsrfToken() });
   });
+
+  // "Continue with Google": browser redirects to and from Google (no JSON body)
+  app.use(createGoogleAuthRouter());
 
   // Server-side test execution REST API (plans + runs, 202 queue flow)
   app.use(createTestExecutionRouter());
