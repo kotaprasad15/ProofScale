@@ -2,6 +2,7 @@ import './site.css';
 import { Menu, X } from 'lucide-react';
 import { useState, type MouseEvent } from 'react';
 import { Dialog as AriaDialog, Modal, ModalOverlay } from 'react-aria-components';
+import { analyticsConfigured, openAnalyticsSettings } from '../lib/analytics';
 import { Link } from '../lib/router';
 import { scrollToId } from '../lib/scroll';
 import { BrandLogo, ThemeToggle } from '../ui/Brand';
@@ -80,9 +81,12 @@ export function SiteHeader({ signedIn, current, showThemeToggle }: { signedIn: b
           <AriaDialog className="site-sheet__inner" aria-label="Menu">
             <div className="site-sheet__head">
               <BrandLogo height={24} />
-              <IconButton label="Close menu" onClick={() => setOpen(false)}>
-                <X size={20} />
-              </IconButton>
+              <div className="site-sheet__tools">
+                {showThemeToggle && <ThemeToggle />}
+                <IconButton label="Close menu" onClick={() => setOpen(false)}>
+                  <X size={20} />
+                </IconButton>
+              </div>
             </div>
             <nav aria-label="Main" className="site-sheet__nav">
               {LINKS.map(link => (
@@ -132,10 +136,17 @@ export function SiteFooter() {
         <nav aria-label="Footer" className="site-footer__nav">
           <Link to="/docs">Documentation</Link>
           <Link to="/faq">FAQ</Link>
+          <Link to="/share/sample">Sample report</Link>
           <Link to="/#safety" onClick={event => onSectionClick(event, '/#safety')}>
             Safety limits
           </Link>
+          <Link to="/signup">Create an account</Link>
           <Link to="/signin">Sign in</Link>
+          {analyticsConfigured && (
+            <button type="button" className="site-footer__link" onClick={openAnalyticsSettings}>
+              Analytics settings
+            </button>
+          )}
         </nav>
         <p className="site-footer__legal">
           © {new Date().getFullYear()} Ratecap. Scores describe measured behaviour under declared conditions; they are not a guarantee of live capacity.

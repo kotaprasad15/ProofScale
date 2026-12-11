@@ -230,7 +230,9 @@ npm run build
 
 Run `npm run typecheck` for frontend TypeScript validation. CI runs the full build, type check, and isolated tests.
 
-The web app's own tests (routing and the read-only demo workspace) run separately:
+Search, sharing and analytics setup (sitemap, robots.txt, per-page metadata, GA4 consent, Search Console and Bing steps) is described in [docs/seo-and-launch.md](./docs/seo-and-launch.md).
+
+The web app's own tests (routing, page metadata and the hosting rewrites) run separately:
 ```bash
 node node_modules/tsx/dist/cli.mjs --test apps/web/tests/*.test.ts
 ```

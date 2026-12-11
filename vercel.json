@@ -2,7 +2,50 @@
   "buildCommand": "npm run build",
   "outputDirectory": "apps/web/dist",
   "installCommand": "npm install",
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/home", "destination": "/", "permanent": true },
+    { "source": "/index.html", "destination": "/", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/docs", "destination": "/docs.html" },
+    { "source": "/faq", "destination": "/faq.html" },
+    { "source": "/signin", "destination": "/signin.html" },
+    { "source": "/signup", "destination": "/signup.html" },
+    { "source": "/share/sample", "destination": "/share/sample.html" },
+    { "source": "/share/:token", "destination": "/share.html" },
+    { "source": "/dashboard", "destination": "/app.html" },
+    { "source": "/targets", "destination": "/app.html" },
+    { "source": "/plans", "destination": "/app.html" },
+    { "source": "/plans/new", "destination": "/app.html" },
+    { "source": "/runs", "destination": "/app.html" },
+    { "source": "/reports", "destination": "/app.html" },
+    { "source": "/settings", "destination": "/app.html" },
+    { "source": "/projects", "destination": "/app.html" },
+    { "source": "/history", "destination": "/app.html" },
+    { "source": "/schedules", "destination": "/app.html" },
+    { "source": "/organization", "destination": "/app.html" },
+    { "source": "/dashboard-v2", "destination": "/app.html" },
+    { "source": "/dashboard-v2/:path*", "destination": "/app.html" }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
+      ]
+    },
+    {
+      "source": "/share/((?!sample$)[^/]+)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    }
   ]
 }

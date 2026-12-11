@@ -2,9 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpBatchLink } from '@trpc/client';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { demoUser, getDemoRole, isPublicAuthOperation, setDemoRole, workspaceFetch, type DemoRole } from './demo/session';
+import { initAnalytics, trackPageView } from './lib/analytics';
+import { applyHead } from './lib/head';
 import { hasPendingTarget } from './lib/pendingTarget';
 import { RouterProvider } from './lib/router';
 import { canonicalPath, parseRoute, type Route } from './lib/routes';
+import { metaForRoute } from './lib/seo';
+import { AnalyticsConsent } from './ui/AnalyticsConsent';
 import { AppLoading } from './ui/Feedback';
 import { clearSessionCredentials, hasSessionCredentials, mutationHeaders, savedUser, sessionHeaders } from './utils/session';
 import { trpc } from './utils/trpc';
@@ -14,6 +18,7 @@ const AuthPage = React.lazy(() => import('./site/AuthPage').then(m => ({ default
 const DocsPage = React.lazy(() => import('./site/DocsPage').then(m => ({ default: m.DocsPage })));
 const FaqPage = React.lazy(() => import('./site/FaqPage').then(m => ({ default: m.FaqPage })));
 const SharePage = React.lazy(() => import('./site/SharePage').then(m => ({ default: m.SharePage })));
+const NotFoundPage = React.lazy(() => import('./site/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const Workspace = React.lazy(() => import('./app/Workspace').then(m => ({ default: m.Workspace })));
 
 export interface SessionUser {
@@ -31,11 +36,19 @@ function currentLocation() {
 export function App() {
   useEffect(() => {
     window.dispatchEvent(new Event('ratecap:ready'));
+    initAnalytics();
   }, []);
 
   const [currentUser, setCurrentUser] = useState<SessionUser | null>(() => demoUser() || (hasSessionCredentials() ? savedUser() : null));
   const [location, setLocation] = useState(currentLocation);
   const route: Route = useMemo(() => parseRoute(location.pathname, location.search), [location]);
+
+  // Title, description, canonical and robots follow the route; analytics counts each address once.
+  useEffect(() => {
+    const meta = metaForRoute(route);
+    applyHead(meta);
+    trackPageView(location.pathname, meta.title);
+  }, [route, location.pathname]);
 
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } } }));
   const [trpcClient] = useState(() =>
@@ -163,6 +176,9 @@ export function App() {
     case 'share':
       page = <SharePage token={route.token} />;
       break;
+    case 'notfound':
+      page = <NotFoundPage signedIn={signedIn} />;
+      break;
     case 'app':
       page = currentUser ? <Workspace user={currentUser} route={route} onLogout={handleLogout} /> : <AppLoading />;
       break;
@@ -173,6 +189,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <RouterProvider value={{ route, navigate }}>
           <React.Suspense fallback={<AppLoading />}>{page}</React.Suspense>
+          <AnalyticsConsent />
         </RouterProvider>
       </QueryClientProvider>
     </trpc.Provider>

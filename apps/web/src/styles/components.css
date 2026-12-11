@@ -1087,3 +1087,52 @@ kbd {
   display: inline-flex;
   gap: var(--s-2);
 }
+
+/* ---------- Analytics consent: asked once, only when analytics is configured ---------- */
+.consent {
+  position: fixed;
+  right: var(--s-5);
+  bottom: var(--s-5);
+  z-index: 60;
+  display: grid;
+  gap: var(--s-4);
+  width: min(420px, calc(100vw - 2 * var(--s-4)));
+  padding: var(--s-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-field);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  animation: dialog-in var(--dur) var(--ease-out);
+}
+
+.consent h2 {
+  font-size: var(--fs-16);
+  font-weight: 700;
+}
+
+.consent p {
+  margin-top: var(--s-1);
+  color: var(--muted);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+.consent__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+@media (max-width: 760px) {
+  .consent {
+    right: var(--s-4);
+    bottom: var(--s-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consent {
+    animation: none;
+  }
+}

@@ -179,8 +179,38 @@
   text-decoration: none;
 }
 
-.site-footer__nav a:hover {
+.site-footer__nav a:hover,
+.site-footer__link:hover {
   color: var(--accent);
+}
+
+.site-sheet__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.site-footer__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Not found ---------- */
+.not-found {
+  min-height: 52vh;
+  align-content: start;
+}
+
+.not-found__links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
 }
 
 .site-footer__legal {
@@ -638,6 +668,13 @@
     padding: 0 14px;
   }
 
+  /* The narrowest phones: the theme switch moves out of the bar so the menu button fits. */
+  @media (max-width: 359.98px) {
+    .site-header__actions .icon-btn:not(.site-header__menu) {
+      display: none;
+    }
+  }
+
   .site-footer__inner {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--s-6) var(--s-4) var(--s-5);
@@ -835,7 +872,10 @@
 
 .auth__forgot {
   justify-self: start;
-  margin-top: calc(-1 * var(--s-2));
+  /* 24px tall at least, so it meets the minimum touch target; the negative margin keeps its place. */
+  min-height: 28px;
+  margin-top: calc(-1 * var(--s-2) - 3px);
+  margin-bottom: -3px;
   padding: 0;
   border: 0;
   background: none;
