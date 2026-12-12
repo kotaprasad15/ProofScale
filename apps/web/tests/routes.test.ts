@@ -38,6 +38,7 @@ test('current, public and external addresses stay unchanged', () => {
     '/signup',
     '/docs#score',
     '/faq',
+    '/privacy',
     '/share/abc',
     'https://example.test/reports',
     '//example.test/reports',
@@ -55,6 +56,7 @@ test('public pages parse to their own routes', () => {
   assert.deepEqual(parseRoute('/signup/'), { kind: 'signup' });
   assert.deepEqual(parseRoute('/docs'), { kind: 'docs' });
   assert.deepEqual(parseRoute('/faq'), { kind: 'faq' });
+  assert.deepEqual(parseRoute('/privacy'), { kind: 'privacy' });
   assert.deepEqual(parseRoute('/share/tok%20en'), { kind: 'share', token: 'tok en' });
 });
 

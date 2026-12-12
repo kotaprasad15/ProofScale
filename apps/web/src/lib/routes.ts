@@ -11,6 +11,7 @@ export type Route =
   | { kind: 'signup' }
   | { kind: 'docs' }
   | { kind: 'faq' }
+  | { kind: 'privacy' }
   | { kind: 'share'; token: string }
   | { kind: 'notfound' }
   | { kind: 'app'; tab: AppTab; page: 'index' | 'new'; params: Record<string, string> };
@@ -83,6 +84,7 @@ export function parseRoute(pathname: string, search = ''): Route {
   if (path === '/signup') return { kind: 'signup' };
   if (path === '/docs') return { kind: 'docs' };
   if (path === '/faq') return { kind: 'faq' };
+  if (path === '/privacy') return { kind: 'privacy' };
   if (path.startsWith('/share/')) {
     const token = safeDecode(path.slice('/share/'.length));
     return token && !token.includes('/') ? { kind: 'share', token } : { kind: 'notfound' };

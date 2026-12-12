@@ -73,6 +73,17 @@ export const PUBLIC_PAGES: PublicPage[] = [
     sources: ['apps/web/src/site/FaqPage.tsx', 'apps/web/src/site/faqData.ts'],
   },
   {
+    path: '/privacy',
+    name: 'Privacy policy',
+    file: 'privacy.html',
+    title: 'Privacy policy · Ratecap',
+    description:
+      'What Ratecap collects when you sign in and run tests, how Google sign-in data is used, which services handle it, cookies, and how to ask for deletion.',
+    index: true,
+    entry: 'src/site/PrivacyPage.tsx',
+    sources: ['apps/web/src/site/PrivacyPage.tsx'],
+  },
+  {
     path: '/share/sample',
     name: 'Sample report',
     file: 'share/sample.html',
@@ -133,6 +144,7 @@ export function metaForRoute(route: Route): PageMeta {
       return HOME;
     case 'docs':
     case 'faq':
+    case 'privacy':
     case 'signin':
     case 'signup':
       return pageByPath(`/${route.kind}`)!;
