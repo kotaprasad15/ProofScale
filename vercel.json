@@ -10,6 +10,7 @@
   "rewrites": [
     { "source": "/docs", "destination": "/docs.html" },
     { "source": "/faq", "destination": "/faq.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/signin", "destination": "/signin.html" },
     { "source": "/signup", "destination": "/signup.html" },
     { "source": "/share/sample", "destination": "/share/sample.html" },

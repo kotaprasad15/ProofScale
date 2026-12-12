@@ -17,6 +17,7 @@ const HomePage = React.lazy(() => import('./site/HomePage').then(m => ({ default
 const AuthPage = React.lazy(() => import('./site/AuthPage').then(m => ({ default: m.AuthPage })));
 const DocsPage = React.lazy(() => import('./site/DocsPage').then(m => ({ default: m.DocsPage })));
 const FaqPage = React.lazy(() => import('./site/FaqPage').then(m => ({ default: m.FaqPage })));
+const PrivacyPage = React.lazy(() => import('./site/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const SharePage = React.lazy(() => import('./site/SharePage').then(m => ({ default: m.SharePage })));
 const NotFoundPage = React.lazy(() => import('./site/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const Workspace = React.lazy(() => import('./app/Workspace').then(m => ({ default: m.Workspace })));
@@ -172,6 +173,9 @@ export function App() {
       break;
     case 'faq':
       page = <FaqPage signedIn={signedIn} />;
+      break;
+    case 'privacy':
+      page = <PrivacyPage signedIn={signedIn} />;
       break;
     case 'share':
       page = <SharePage token={route.token} />;

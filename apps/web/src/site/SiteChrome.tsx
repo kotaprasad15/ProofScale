@@ -142,6 +142,7 @@ export function SiteFooter() {
           </Link>
           <Link to="/signup">Create an account</Link>
           <Link to="/signin">Sign in</Link>
+          <Link to="/privacy">Privacy</Link>
           {analyticsConfigured && (
             <button type="button" className="site-footer__link" onClick={openAnalyticsSettings}>
               Analytics settings
