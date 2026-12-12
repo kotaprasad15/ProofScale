@@ -10,8 +10,8 @@ import './site.css';
  * and LAST_UPDATED in the same change.
  */
 
-/** TODO before publishing: the address people write to about their data. Leave empty until it is real. */
-export const PRIVACY_CONTACT_EMAIL = '';
+/** The address people write to about their data. */
+export const PRIVACY_CONTACT_EMAIL = 'kotavksprasad15@gmail.com';
 export const LAST_UPDATED = '12 December 2026';
 
 const SECTIONS = [
