@@ -132,7 +132,7 @@ export function PrivacyPage({ signedIn }: { signedIn: boolean }) {
                 <strong>Vercel</strong> hosts this website.
               </li>
               <li>
-                <strong>Render</strong> runs our API and the workers that send your test traffic.
+                <strong>Render</strong> runs our API and the workers that send your test traffic, in the United States.
               </li>
               <li>
                 <strong>Supabase</strong> hosts our database, in its Singapore region.
