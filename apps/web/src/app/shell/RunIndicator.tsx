@@ -5,13 +5,12 @@ import { Dialog } from '../../ui/Dialog';
 import { Notice, runStatusLabel } from '../../ui/Feedback';
 import { trpc } from '../../utils/trpc';
 import { useWorkspace } from '../context';
-import { ACTIVE_STATES, useExecRuns } from '../data';
+import { useProjectRuns } from '../data';
 
 /** Shown in the top bar only while a test is running. Admins can halt all testing from here. */
 export function RunIndicator() {
   const { projectId, isPlatformAdmin } = useWorkspace();
-  const runs = useExecRuns(projectId);
-  const active = runs.data?.find(run => ACTIVE_STATES.includes(run.status));
+  const active = useProjectRuns(projectId).active.find(run => run.exec)?.exec;
   const [haltOpen, setHaltOpen] = useState(false);
   const toggle = trpc.system.toggleKillSwitch.useMutation();
   const status = trpc.system.killSwitchStatus.useQuery(undefined, { enabled: isPlatformAdmin && !!active });

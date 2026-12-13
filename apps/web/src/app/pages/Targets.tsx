@@ -9,7 +9,7 @@ import { Empty, LoadingBlock, Notice, Verdict } from '../../ui/Feedback';
 import { Checkbox, SelectField, TextField } from '../../ui/Field';
 import { trpc } from '../../utils/trpc';
 import { useCan, useWorkspace } from '../context';
-import { useScoredRuns, useTargets, type Target } from '../data';
+import { useProjectRuns, useTargets, type Target } from '../data';
 
 const ENVIRONMENTS = [
   { value: 'staging', label: 'Staging' },
@@ -145,7 +145,7 @@ export function Targets({ params }: { params: Record<string, string> }) {
   const { navigate } = useRouter();
   const utils = trpc.useUtils();
   const targets = useTargets(projectId);
-  const scored = useScoredRuns(projectId);
+  const project = useProjectRuns(projectId);
   const remove = trpc.targets.delete.useMutation();
   const [adding, setAdding] = useState(params.add === '1');
   const [deleting, setDeleting] = useState<Target | null>(null);
@@ -157,13 +157,14 @@ export function Targets({ params }: { params: Record<string, string> }) {
 
   const latest = useMemo(() => {
     const map = new Map<string, { score: number | null; label: string | null; runs: number; id: string }>();
-    for (const run of scored.data ?? []) {
+    for (const run of project.runs) {
+      if (!run.targetId) continue;
       const entry = map.get(run.targetId);
       if (entry) entry.runs += 1;
-      else map.set(run.targetId, { score: run.status === 'completed' ? run.score ?? null : null, label: run.readinessLabel ?? null, runs: 1, id: run.id });
+      else map.set(run.targetId, { score: run.status === 'completed' ? run.score : null, label: run.readinessLabel, runs: 1, id: run.id });
     }
     return map;
-  }, [scored.data]);
+  }, [project.runs]);
 
   const closeAdd = () => {
     setAdding(false);

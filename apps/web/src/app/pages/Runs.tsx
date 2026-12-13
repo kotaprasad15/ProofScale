@@ -11,7 +11,7 @@ import { trpc } from '../../utils/trpc';
 import { ProductionDialog } from '../components/ProductionDialog';
 import { RunPlate } from '../components/RunPlate';
 import { useCan, useWorkspace } from '../context';
-import { telemetryFromResult, useExecRuns, usePlans, useRefreshExec, useScoredRuns, type TelemetryPoint } from '../data';
+import { telemetryFromResult, usePlans, useProjectRuns, useRefreshExec, type TelemetryPoint } from '../data';
 
 type Series = Record<string, { points: TelemetryPoint[]; last: RunProgress }>;
 
@@ -295,20 +295,16 @@ export function Runs({ params }: { params: Record<string, string> }) {
   const { projectId, projectName } = useWorkspace();
   const can = useCan();
   const { navigate } = useRouter();
-  const runsQuery = useExecRuns(projectId);
+  const project = useProjectRuns(projectId);
   const plansQuery = usePlans(projectId);
-  const scoredQuery = useScoredRuns(projectId);
   const refresh = useRefreshExec(projectId);
 
-  const runs = useMemo(
-    () => [...(runsQuery.data ?? [])].sort((a, b) => Date.parse(b.requestedAt) - Date.parse(a.requestedAt)),
-    [runsQuery.data],
-  );
+  // Status and score come from one joined record, so they change together.
+  const runs = useMemo(() => project.execRuns.map(run => run.exec), [project.execRuns]);
   const series = useLiveSeries(runs);
-  const scores = useMemo(() => new Map((scoredQuery.data ?? []).map(run => [run.id, run])), [scoredQuery.data]);
   const requested = params.runId ? runs.find(run => run.id === params.runId) : undefined;
   const focus = requested ?? runs.find(run => isActiveStatus(run.status)) ?? runs[0];
-  const scored = focus ? scores.get(focus.id) : undefined;
+  const joined = focus ? project.byId.get(focus.id) : undefined;
 
   const select = (runId: string) => navigate(`/runs?runId=${encodeURIComponent(runId)}`, { replace: true, keepScroll: true });
 
@@ -328,12 +324,12 @@ export function Runs({ params }: { params: Record<string, string> }) {
         )}
       </header>
 
-      {runsQuery.isError && (
-        <Notice tone="bad" title="Runs could not be loaded." actions={<Button size="sm" onClick={() => void runsQuery.refetch()}>Try again</Button>}>
-          {errorMessage(runsQuery.error, 'The API did not respond.')}
+      {project.execError && (
+        <Notice tone="bad" title="Runs could not be loaded." actions={<Button size="sm" onClick={() => void project.refetch()}>Try again</Button>}>
+          {errorMessage(project.execError, 'The API did not respond.')}
         </Notice>
       )}
-      {params.runId && !requested && runsQuery.isSuccess && (
+      {params.runId && !requested && project.isSuccess && (
         <Notice
           title="That run is not in the latest 50."
           actions={
@@ -348,10 +344,10 @@ export function Runs({ params }: { params: Record<string, string> }) {
 
       <div className="split runs-split">
         <div className="runs-main">
-          {runsQuery.isLoading ? (
+          {project.isLoading ? (
             <LoadingBlock label="Loading runs" />
           ) : focus ? (
-            <RunFocus run={focus} series={series[focus.id]?.points} score={scored ? { score: scored.score ?? null, label: scored.readinessLabel ?? null } : undefined} />
+            <RunFocus run={focus} series={series[focus.id]?.points} score={joined ? { score: joined.score, label: joined.readinessLabel } : undefined} />
           ) : (
             <div className="panel">
               <Empty title="No runs yet">Start an approved plan and its live measurements appear here.</Empty>
@@ -399,7 +395,7 @@ export function Runs({ params }: { params: Record<string, string> }) {
               </thead>
               <tbody>
                 {runs.map(run => {
-                  const result = scores.get(run.id);
+                  const result = project.byId.get(run.id);
                   return (
                     <tr key={run.id} aria-current={focus?.id === run.id ? 'true' : undefined}>
                       <td className="cell-lead">
