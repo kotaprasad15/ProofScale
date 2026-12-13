@@ -1,0 +1,127 @@
+/* ================= Runs ================= */
+.runs-split {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+}
+
+.runs-main {
+  min-width: 0;
+}
+
+.run-focus {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-5);
+}
+
+.run-focus__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.run-focus__head h2 {
+  margin-top: 6px;
+  font-size: var(--fs-24);
+  font-stretch: var(--wide);
+}
+
+.run-focus__head .url {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.run-focus__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.run-focus__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.run-focus__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.progress {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--surface-3);
+}
+
+.progress__bar {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 1.2s linear;
+}
+
+.run-focus__score {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.launch {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.launch__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.launch__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.launch__item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.launch__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.launch__note {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+@media (max-width: 1023px) {
+  .runs-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .run-focus {
+    padding: var(--s-4);
+  }
+}

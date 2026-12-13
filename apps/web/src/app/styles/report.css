@@ -1,0 +1,89 @@
+/* ================= Report page ================= */
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.report-actions .back-link {
+  margin: 0;
+}
+
+.report-actions__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.cert-sheet {
+  background: transparent;
+}
+
+.share-link {
+  display: grid;
+  gap: 6px;
+}
+
+.share-link__row {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.policy-rules {
+  list-style: none;
+  display: grid;
+  gap: var(--s-2);
+  font-size: var(--fs-14);
+}
+
+.policy-rules li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.timeline {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-14);
+}
+
+.timeline li {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: var(--s-3);
+}
+
+.timeline__time {
+  color: var(--muted);
+}
+
+@media print {
+  .sidebar,
+  .topbar,
+  .tabbar,
+  .demo-strip,
+  .halt-banner,
+  .report-actions,
+  .toasts,
+  .skip-link {
+    display: none !important;
+  }
+
+  .app__stage {
+    margin: 0 !important;
+  }
+
+  .app__main {
+    padding: 0 !important;
+    max-width: none;
+  }
+
+  body,
+  .app {
+    background: #fff !important;
+  }
+}

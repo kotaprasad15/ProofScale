@@ -1,0 +1,68 @@
+/* ================= Plans and schedules ================= */
+.page-section {
+  display: grid;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+.page-section > .section-title {
+  margin-bottom: 0;
+}
+
+.row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+.cell-main .cell-text {
+  color: var(--text);
+  font-size: var(--fs-14);
+}
+
+.table tbody tr.row-detail,
+.table tbody tr.row-detail:hover {
+  background: var(--surface-2);
+}
+
+.row-detail td {
+  display: table-cell;
+  padding: var(--s-4);
+}
+
+.row-detail .notice {
+  margin-bottom: var(--s-3);
+}
+
+.history {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  font-size: var(--fs-14);
+}
+
+@media (max-width: 760px) {
+  .row-detail td {
+    display: block;
+    text-align: left;
+  }
+
+  .row-actions {
+    justify-content: flex-start;
+  }
+
+  .table--stack td.actions {
+    justify-content: flex-start;
+  }
+}

@@ -6,7 +6,7 @@ import { Empty, isActiveStatus, LoadingBlock, Notice, RunStatus, Verdict } from 
 import { trpc } from '../../utils/trpc';
 import { SignalBar, Sparkline } from '../components/Charts';
 import { useCan, useWorkspace } from '../context';
-import { useExecRuns, usePlans, useScoredRuns, useTargets, type ScoredRun } from '../data';
+import { usePlans, useProjectRuns, useTargets, type ScoredRun } from '../data';
 
 interface Summary {
   p95Ms?: number;
@@ -131,14 +131,18 @@ interface Attention {
 export function Overview() {
   const { projectId, projectName } = useWorkspace();
   const can = useCan();
-  const scored = useScoredRuns(projectId);
+  const project = useProjectRuns(projectId);
   const targets = useTargets(projectId);
-  const execRuns = useExecRuns(projectId);
   const plans = usePlans(projectId);
   const killSwitch = trpc.system.killSwitchStatus.useQuery(undefined, { refetchInterval: 30_000 });
 
-  const runs = scored.data ?? [];
-  const completed = useMemo(() => runs.filter(run => run.status === 'completed' && isNum(run.score)), [runs]);
+  const runs = project.runs;
+  // Live status (from the execution record) and score must agree before a run counts as a verdict.
+  const completed = useMemo(
+    () => runs.flatMap(run => (run.scored && run.status === 'completed' && isNum(run.score) ? [run.scored] : [])),
+    [runs],
+  );
+  const execRuns = useMemo(() => project.execRuns.map(run => run.exec), [project.execRuns]);
   const latest = completed[0];
   const previous = latest ? completed.find(run => run.id !== latest.id && run.targetId === latest.targetId) : undefined;
 
@@ -156,7 +160,7 @@ export function Overview() {
     if (killSwitch.data?.enabled) {
       items.push({ key: 'halt', tone: 'bad', title: 'Testing is halted', body: 'The kill switch is on, so no run can start.', to: '/settings?section=safety', action: 'Review' });
     }
-    for (const run of execRuns.data ?? []) {
+    for (const run of execRuns) {
       if (isActiveStatus(run.status)) {
         const progress = run.progress;
         items.push({
@@ -170,7 +174,7 @@ export function Overview() {
       }
     }
     const weekAgo = Date.now() - 7 * 86_400_000;
-    for (const run of (execRuns.data ?? []).filter(item => item.status === 'failed' && Date.parse(item.finishedAt ?? item.requestedAt) > weekAgo).slice(0, 3)) {
+    for (const run of execRuns.filter(item => item.status === 'failed' && Date.parse(item.finishedAt ?? item.requestedAt) > weekAgo).slice(0, 3)) {
       items.push({
         key: `failed-${run.id}`,
         tone: 'bad',
@@ -207,9 +211,9 @@ export function Overview() {
       });
     }
     return items;
-  }, [killSwitch.data, execRuns.data, board, plans.data, can]);
+  }, [killSwitch.data, execRuns, board, plans.data, can]);
 
-  const loading = scored.isLoading || targets.isLoading;
+  const loading = project.scoresLoading || targets.isLoading;
 
   return (
     <div className="page">
@@ -227,14 +231,14 @@ export function Overview() {
         )}
       </header>
 
-      {scored.isError && <Notice tone="bad" title="Scores could not be loaded.">{scored.error.message}</Notice>}
+      {project.scoresError && <Notice tone="bad" title="Scores could not be loaded.">{project.scoresError.message}</Notice>}
 
       {loading ? (
         <LoadingBlock label="Loading the overview" />
       ) : latest ? (
         <LatestVerdict latest={latest} previous={previous} />
       ) : (
-        <FirstRun hasPlan={!!plans.data?.length} hasRun={!!execRuns.data?.length || runs.length > 0} />
+        <FirstRun hasPlan={!!plans.data?.length} hasRun={runs.length > 0} />
       )}
 
       <div className="split overview-split">
@@ -336,17 +340,18 @@ export function Overview() {
               </thead>
               <tbody>
                 {runs.slice(0, 5).map(run => {
-                  const summary = (run.summaryMetrics ?? {}) as Summary;
+                  const summary = (run.scored?.summaryMetrics ?? {}) as Summary;
+                  const p95 = summary.p95Ms ?? run.exec?.result?.p95LatencyMs;
                   return (
                     <tr key={run.id}>
                       <td className="cell-lead">
                         <div className="cell-main">
                           {run.status === 'completed' ? (
                             <Link to={reportPath(run.id)} className="cell-link">
-                              {run.planName}
+                              {run.name}
                             </Link>
                           ) : (
-                            <strong>{run.planName}</strong>
+                            <strong>{run.name}</strong>
                           )}
                           <span className="mono">{hostOf(run.targetBaseUrl)}</span>
                         </div>
@@ -356,7 +361,7 @@ export function Overview() {
                       </td>
                       <td data-label="Finished">{run.finishedAt ? fmtRelative(run.finishedAt) : '—'}</td>
                       <td className="num" data-label="p95">
-                        {fmtMs(summary.p95Ms)}
+                        {fmtMs(p95)}
                       </td>
                       <td data-label="Score">
                         {isNum(run.score) ? (

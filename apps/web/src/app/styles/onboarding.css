@@ -1,0 +1,75 @@
+/* ================= Onboarding ================= */
+.onboard {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.onboard__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--s-5);
+}
+
+.onboard__account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-14);
+}
+
+.onboard__main {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--s-8);
+  align-items: start;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--s-7) var(--s-5) var(--s-9);
+}
+
+.onboard__intro h1 {
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem);
+  font-weight: 800;
+  font-stretch: var(--extra-wide);
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+
+.onboard__intro p {
+  margin-top: var(--s-4);
+  color: var(--muted);
+  font-size: var(--fs-18);
+}
+
+.onboard__form {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-6);
+}
+
+.onboard__paths {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 860px) {
+  .onboard__main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+    padding-top: var(--s-5);
+  }
+
+  .onboard__paths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .onboard__form {
+    padding: var(--s-4);
+  }
+}

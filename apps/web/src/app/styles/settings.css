@@ -1,0 +1,259 @@
+/* ================= Settings ================= */
+.settings {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--s-6);
+  align-items: start;
+}
+
+.settings__nav {
+  position: sticky;
+  top: calc(var(--topbar) + var(--s-5));
+  display: grid;
+  gap: 2px;
+}
+
+.settings__nav a {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--r-field);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.settings__nav a span {
+  color: var(--muted);
+  font-size: var(--fs-12);
+}
+
+.settings__nav a strong {
+  font-size: var(--fs-14);
+}
+
+.settings__nav a:hover {
+  background: var(--surface-2);
+}
+
+.settings__nav a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.settings__body,
+.settings-stack {
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
+}
+
+.settings-card .panel__body {
+  padding: var(--s-5);
+}
+
+.settings-card--danger {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.prefs th[scope='row'] {
+  display: grid;
+  gap: 2px;
+  padding: 12px var(--s-4) 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.prefs td {
+  width: 112px;
+}
+
+.prefs__title {
+  font-weight: 600;
+}
+
+.prefs__body {
+  color: var(--muted);
+  font-size: var(--fs-14);
+}
+
+.prefs .switch {
+  justify-content: flex-start;
+}
+
+.toggle-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toggle-list li {
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.toggle-list li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.people {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  border-top: 1px solid var(--line);
+}
+
+.people__row:first-child {
+  border-top: 0;
+}
+
+.people__row strong {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.people__role .select {
+  min-height: 38px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: var(--fs-14);
+}
+
+.invite-code {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px dashed var(--accent-line);
+  border-radius: var(--r-plate);
+  background: var(--accent-soft);
+}
+
+.versions {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versions__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-plate);
+}
+
+.versions__item.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--text);
+  font-size: var(--fs-14);
+}
+
+.spec-table th,
+.spec-table td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.spec-table th {
+  padding-right: var(--s-4);
+  font-weight: 600;
+}
+
+.spec-table td {
+  text-align: right;
+}
+
+@media (max-width: 1023px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+
+  .settings__nav {
+    position: static;
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    padding-bottom: var(--s-2);
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+
+  .settings__nav a span {
+    display: none;
+  }
+
+  .settings__nav a[aria-current='page'] {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+}
+
+@media (max-width: 760px) {
+  .settings-card .panel__body {
+    padding: var(--s-4);
+  }
+
+  .people__row {
+    padding: var(--s-3) var(--s-4);
+  }
+
+  .prefs td {
+    width: 72px;
+  }
+}
+
+.workspace-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-14);
+}
+
+.workspace-id code {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-stamp);
+  background: var(--surface-2);
+  user-select: all;
+}
