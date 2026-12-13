@@ -136,6 +136,11 @@ export interface RunProgress {
   successfulRequests: number;
   failedRequests: number;
   currentRps: number;
+  /** Median and 95th-percentile latency over the most recent responses (live runs only). */
+  p50LatencyMs?: number;
+  p95LatencyMs?: number;
+  /** When the worker measured this snapshot (ISO time). */
+  measuredAt?: string;
 }
 
 /**

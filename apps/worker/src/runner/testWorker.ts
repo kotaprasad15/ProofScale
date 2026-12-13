@@ -68,6 +68,8 @@ export interface ExecuteOptions {
    * on production code paths (the API and orchestrator omit it).
    */
   skipEnvelopeLimits?: boolean;
+  /** Called with every response as it arrives, so progress can be reported live. */
+  onSample?: (sample: RequestSample) => void;
 }
 
 /** One in-flight HTTP outcome before becoming a sample. */
@@ -371,6 +373,14 @@ export async function executeTestPlan(
 
   const limiter = new RateLimiter(plan.maxRequestsPerSecond);
   const samples: RequestSample[] = [];
+  const record = (sample: RequestSample) => {
+    samples.push(sample);
+    try {
+      options.onSample?.(sample);
+    } catch {
+      // A failing progress listener must never stop the test.
+    }
+  };
 
   const virtualUserTasks = Array.from({ length: plan.virtualUsers }, (_, vu) =>
     (async () => {
@@ -383,7 +393,7 @@ export async function executeTestPlan(
         try {
           url = buildRequestUrl({ baseUrl: plan.targetBaseUrl, path: req.path, query: req.query });
         } catch (err) {
-          samples.push({
+          record({
             requestId: req.id,
             requestName: req.name,
             virtualUserId: vu,
@@ -418,7 +428,7 @@ export async function executeTestPlan(
           clear();
         }
 
-        samples.push({
+        record({
           requestId: req.id,
           requestName: req.name,
           virtualUserId: vu,

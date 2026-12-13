@@ -14,7 +14,7 @@ import { ACTIVE_STATES, useExecRuns, useScoredRuns, type ScoredRun } from './que
  *
  * Rules:
  * - Status comes from the execution record when there is one, because it is
- *   polled every 1.5 s while anything is live. The readiness record's status
+ *   pushed over the live run stream (polled every 1.5 s if it drops). The readiness record's status
  *   is only used for runs the execution list does not hold (older or legacy
  *   runs).
  * - Score, label and summary come only from the readiness record.

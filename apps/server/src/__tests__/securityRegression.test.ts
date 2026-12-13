@@ -149,6 +149,46 @@ describe('Phase 1 security regressions', () => {
     assert.equal((await approved.json()).plan.status, 'approved');
   });
 
+  test('deleting a plan needs edit rights, confirms its runs and refuses while one is active', async () => {
+    const create = async (name: string) => {
+      const response = await fetch(url + '/api/test-plans', { method: 'POST', headers: { ...headers(), 'content-type': 'application/json' }, body: JSON.stringify({
+        projectId: 'security_project_a', name, targetBaseUrl: 'https://example.com', environment: 'staging',
+        durationSeconds: 5, virtualUsers: 1, maxRequestsPerSecond: 1, requestTimeoutMs: 1000,
+        requests: [{ id: 'health', name: 'Health', method: 'GET', path: '/health', enabled: true }], thresholds: {}
+      }) });
+      return (await response.json()).plan.id as string;
+    };
+    const remove = (planId: string, userId = ownerA, withRuns = false) =>
+      fetch(url + `/api/test-plans/${planId}${withRuns ? '?withRuns=true' : ''}`, { method: 'DELETE', headers: headers(userId) });
+
+    // A plan with no runs is deleted straight away, but never by a viewer or another workspace.
+    const empty = await create('Plan without runs');
+    assert.equal((await remove(empty, viewer)).status, 403);
+    assert.equal((await remove('security_plan_b')).status, 403);
+    const gone = await remove(empty, editor);
+    assert.equal(gone.status, 200);
+    assert.deepEqual(await gone.json(), { deleted: true, runsDeleted: 0 });
+    assert.equal((await fetch(url + `/api/test-plans/${empty}`, { headers: headers() })).status, 404);
+
+    // A plan with runs asks first, then deletes the plan and its runs together.
+    const used = await create('Plan with a run');
+    await db.insert(testRuns).values({ id: `run_for_${used}`, planId: used, targetId: 'security_target_a', requestedByUserId: ownerA, status: 'completed' });
+    const asks = await remove(used);
+    assert.equal(asks.status, 409);
+    assert.equal((await asks.json()).runCount, 1);
+    assert.ok(await db.select().from(testPlans).where(eq(testPlans.id, used)).then(rows => rows.length === 1));
+    const confirmed = await remove(used, ownerA, true);
+    assert.deepEqual(await confirmed.json(), { deleted: true, runsDeleted: 1 });
+    assert.equal((await db.select().from(testRuns).where(eq(testRuns.planId, used))).length, 0);
+
+    // A plan whose run is still going cannot be deleted, even when runs are confirmed.
+    const busy = await create('Plan with a live run');
+    await db.insert(testRuns).values({ id: `run_for_${busy}`, planId: busy, targetId: 'security_target_a', requestedByUserId: ownerA, status: 'running' });
+    const refused = await remove(busy, ownerA, true);
+    assert.equal(refused.status, 409);
+    assert.equal((await refused.json()).activeRuns, 1);
+  });
+
   test('notification streams use the authenticated user regardless of query identities', async () => {
     const controller = new AbortController();
     const response = await fetch(url + `/api/notifications/stream?userId=${ownerB}`, { headers: headers(), signal: controller.signal });
@@ -161,6 +201,46 @@ describe('Phase 1 security regressions', () => {
       assert.equal(connected.includes(ownerB), false);
       await reader.cancel();
     } finally { controller.abort(); }
+  });
+
+  test('the live run stream sends progress as it is saved, and only for projects the user can see', async () => {
+    assert.equal((await fetch(url + '/api/projects/security_project_b/test-runs/stream', { headers: headers() })).status, 403);
+    assert.equal((await fetch(url + '/api/projects/security_project_a/test-runs/stream')).status, 401);
+
+    const runId = 'security_live_run';
+    await db.insert(testRuns).values({ id: runId, planId: 'security_plan_a', targetId: 'security_target_a', requestedByUserId: ownerA, status: 'running' });
+    const controller = new AbortController();
+    const response = await fetch(url + '/api/projects/security_project_a/test-runs/stream', { headers: headers(), signal: controller.signal });
+    try {
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type') ?? '', /text\/event-stream/);
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let text = '';
+      const waitFor = async (pattern: RegExp) => {
+        const deadline = Date.now() + 5000;
+        while (!pattern.test(text)) {
+          if (Date.now() > deadline) throw new Error(`Timed out waiting for ${pattern} in ${text}`);
+          const { value, done } = await reader.read();
+          if (done) throw new Error('Stream ended early');
+          text += decoder.decode(value, { stream: true });
+        }
+      };
+      await waitFor(/event: ready/);
+      await waitFor(new RegExp(`"id":"${runId}"`));
+
+      const { drizzleRepositories } = await import('@proofscale/db');
+      await drizzleRepositories.testRuns.update(runId, { progress: {
+        totalRequests: 77, successfulRequests: 76, failedRequests: 1, elapsedSeconds: 3.5, durationSeconds: 10, currentRps: 22, p95LatencyMs: 140, measuredAt: new Date().toISOString()
+      } });
+      await waitFor(/"totalRequests":77/);
+      assert.ok(text.includes('"p95LatencyMs":140'));
+      assert.equal(text.includes('security_project_b'), false);
+      await reader.cancel();
+    } finally {
+      controller.abort();
+      await db.delete(testRuns).where(eq(testRuns.id, runId));
+    }
   });
 
   test('tenant reads, edits, dispatch, sharing, invitations, and access review reject foreign resources', async () => {

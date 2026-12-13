@@ -28,6 +28,7 @@ import { drizzleRepositories } from "@proofscale/db";
 import { createContext, Context } from '../context.js';
 import { authorizeProject } from '../services/resourceAuthorization.js';
 import { forwardAsyncErrors } from "../middleware/asyncErrors.js";
+import { runUpdatesHub } from "../services/runUpdatesHub.js";
 import { UserPermissions, CapabilityName } from '@proofscale/shared';
 
 /**
@@ -322,6 +323,38 @@ export function createTestExecutionRouter(): Router {
     return res.json({ plan: updated });
   });
 
+  /**
+   * Permanently deletes a plan. A plan that has runs is only deleted with
+   * ?withRuns=true, because its runs and their reports go with it (archiving
+   * keeps them). A plan with a run in progress cannot be deleted.
+   */
+  router.delete("/api/test-plans/:planId", async (req: Request, res: Response) => {
+    const auth = await resolveAuth(req);
+    if (!requireAuth(auth, res)) return;
+
+    const plan = await drizzleRepositories.testPlans.getById(String(req.params.planId));
+    if (!plan) return res.status(404).json({ error: "Test plan not found." });
+    if (!await requireProject(auth, plan.projectId, res, 'editTestPlans')) return;
+
+    const runs = await drizzleRepositories.testPlans.countRuns(plan.id);
+    if (runs.active > 0) {
+      return res.status(409).json({ error: "This plan has a run in progress. Stop it or wait for it to finish, then delete the plan.", runCount: runs.total, activeRuns: runs.active });
+    }
+    if (runs.total > 0 && req.query.withRuns !== "true") {
+      return res.status(409).json({ error: `This plan has ${runs.total} run${runs.total === 1 ? "" : "s"}. Deleting it also deletes their reports.`, runCount: runs.total, activeRuns: 0 });
+    }
+
+    await drizzleRepositories.testPlans.delete(plan.id);
+    await audit({
+      actorUserId: auth.userId,
+      projectId: plan.projectId,
+      action: "test_plan.deleted",
+      subject: plan.id,
+      metadata: { name: plan.name, runsDeleted: runs.total }
+    });
+    return res.json({ deleted: true, runsDeleted: runs.total });
+  });
+
   router.post("/api/test-plans/:planId/approve", async (req: Request, res: Response) => {
     const auth = await resolveAuth(req);
     if (!requireAuth(auth, res)) return;
@@ -577,6 +610,41 @@ export function createTestExecutionRouter(): Router {
 
     const plans = await drizzleRepositories.testPlans.listByProject(String(req.params.projectId));
     return res.json({ plans });
+  });
+
+  // Live run changes for a project, as server-sent events. Each `run` event
+  // carries the run's status and progress the moment the worker saves them.
+  router.get("/api/projects/:projectId/test-runs/stream", async (req: Request, res: Response) => {
+    const auth = await resolveAuth(req);
+    if (!requireAuth(auth, res)) return;
+    const projectId = String(req.params.projectId);
+    if (!await requireProject(auth, projectId, res)) return;
+
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-store",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no"
+    });
+    res.write(`retry: 3000\nevent: ready\ndata: ${JSON.stringify({ projectId })}\n\n`);
+
+    const unsubscribe = runUpdatesHub.subscribe(projectId, update => {
+      res.write(`event: run\ndata: ${JSON.stringify(update)}\n\n`);
+    });
+    // Keep proxies from closing an idle stream, and end it once the session is gone.
+    let beats = 0;
+    const keepalive = setInterval(async () => {
+      beats += 1;
+      if (beats % 4 === 0 && !(await resolveAuth(req).catch(() => null))) {
+        res.end();
+        return;
+      }
+      res.write(": keepalive\n\n");
+    }, 15_000);
+    req.on("close", () => {
+      clearInterval(keepalive);
+      unsubscribe();
+    });
   });
 
   // List runs for a project (used by the runs monitor UI).

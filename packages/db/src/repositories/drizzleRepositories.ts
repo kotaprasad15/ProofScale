@@ -1,4 +1,5 @@
 import { db, isPostgres } from "../client.js";
+import { publishRunUpdate } from "../runUpdates.js";
 import * as sqliteSchema from "../schema/index.js";
 import * as pgSchema from "../schemaPg/index.js";
 import { eq, desc } from "drizzle-orm";
@@ -27,6 +28,7 @@ import type {
 const testPlans = (isPostgres ? pgSchema.testPlans : sqliteSchema.testPlans) as typeof sqliteSchema.testPlans;
 const testRuns = (isPostgres ? pgSchema.testRuns : sqliteSchema.testRuns) as typeof sqliteSchema.testRuns;
 const projects = (isPostgres ? pgSchema.projects : sqliteSchema.projects) as typeof sqliteSchema.projects;
+const ACTIVE_RUN_STATES = new Set(["queued", "starting", "running", "cancelling"]);
 const targets = (isPostgres ? pgSchema.targets : sqliteSchema.targets) as typeof sqliteSchema.targets;
 const findings = (isPostgres ? pgSchema.findings : sqliteSchema.findings) as typeof sqliteSchema.findings;
 
@@ -179,6 +181,19 @@ class DrizzleTestPlanRepository implements TestPlanRepository {
     const updated = await this.getById(id);
     return updated!;
   }
+
+  async countRuns(id: string): Promise<{ total: number; active: number }> {
+    const rows = await db.select({ status: testRuns.status }).from(testRuns).where(eq(testRuns.planId, id));
+    return { total: rows.length, active: rows.filter(row => ACTIVE_RUN_STATES.has(String(row.status))).length };
+  }
+
+  async delete(id: string): Promise<void> {
+    // Runs are removed explicitly: Postgres would cascade them, but SQLite only
+    // does so when foreign keys are switched on. Their events, findings,
+    // artifacts and share links cascade from the run on Postgres.
+    await db.delete(testRuns).where(eq(testRuns.planId, id));
+    await db.delete(testPlans).where(eq(testPlans.id, id));
+  }
 }
 
 class DrizzleTestRunRepository implements TestRunRepository {
@@ -197,7 +212,9 @@ class DrizzleTestRunRepository implements TestRunRepository {
       createdAt: now,
       updatedAt: now
     });
-    return (await this.getById(data.id))!;
+    const created = (await this.getById(data.id))!;
+    await publishRunUpdate(created);
+    return created;
   }
 
   async update(id: string, update: UpdateTestRunData): Promise<TestRun> {
@@ -243,7 +260,9 @@ class DrizzleTestRunRepository implements TestRunRepository {
         console.error(`Saving findings for run '${id}' failed:`, err?.message);
       }
     }
-    return (await this.getById(id))!;
+    const updated = (await this.getById(id))!;
+    await publishRunUpdate(updated);
+    return updated;
   }
 
   async getById(id: string): Promise<TestRun | null> {

@@ -48,6 +48,24 @@ export function normalizeDatabaseUrl(url: string): string {
   return clean;
 }
 
+/**
+ * A connection string that keeps one server session per client, which
+ * LISTEN needs. Supabase's pooler serves transaction mode on 6543 (a client
+ * can land on a different server connection for every query, so it never
+ * hears notifications) and session mode on 5432 of the same host.
+ */
+export function sessionDatabaseUrl(url = process.env.DATABASE_URL || ""): string {
+  const normalized = normalizeDatabaseUrl(url);
+  try {
+    const u = new URL(normalized);
+    if (u.hostname.endsWith(".pooler.supabase.com") && u.port === "6543") {
+      u.port = "5432";
+      return u.toString();
+    }
+  } catch {}
+  return normalized;
+}
+
 const dbUrl = process.env.DATABASE_URL || "";
 export const isPostgres = dbUrl.startsWith("postgres://") || dbUrl.startsWith("postgresql://");
 
