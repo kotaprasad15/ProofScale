@@ -2,6 +2,8 @@ import assert from "node:assert";
 import { test, describe } from "node:test";
 import { evaluatePermissions, canOrganization, canProject } from "@proofscale/shared";
 import { appRouter } from "../routers/index.js";
+import { DEFAULT_PROJECT_NAME } from "../routers/auth.js";
+import { authorizeProject } from "../services/resourceAuthorization.js";
 import { createFixtureContext as createContext } from "./helpers/auth.js";
 import { db, users, organizations, organizationMembers, projectMembers, projects } from "@proofscale/db";
 import { eq, and } from "drizzle-orm";
@@ -83,6 +85,24 @@ describe("Phase 7: Authentication, Onboarding & Dual-Scope RBAC", () => {
 
       assert.ok(mem);
       assert.strictEqual(mem.role, "owner");
+    });
+
+    test("onboarding without a project name still creates a first project the owner can test in", async () => {
+      const userId = `usr_noproj_${Date.now()}`;
+      const caller = appRouter.createCaller(
+        async () => createContext({ req: { headers: { "x-user-id": userId, "x-user-email": `noproj_${Date.now()}@acme.dev` } } })
+      );
+
+      const result = await caller.auth.createOrganizationOnboarding({ name: "No Project Named Ltd" });
+      assert.ok(result.projectId);
+
+      const [project] = await db.select().from(projects).where(eq(projects.id, result.projectId));
+      assert.strictEqual(project.organizationId, result.organizationId);
+      assert.strictEqual(project.name, DEFAULT_PROJECT_NAME);
+
+      const ctx = await createContext({ req: { headers: { "x-user-id": userId, "x-organization-id": result.organizationId } } });
+      const scoped = await authorizeProject(ctx, result.projectId, "editTestPlans");
+      assert.strictEqual(scoped.permissions.createRuns, true);
     });
   });
 

@@ -4,7 +4,9 @@ import { getDemoRole } from '../demo/session';
 import { useNotifications } from '../hooks/useNotifications';
 import type { Route } from '../lib/routes';
 import { Button } from '../ui/Button';
-import { AppLoading, LoadingBlock } from '../ui/Feedback';
+import { AppLoading, LoadingBlock, Notice } from '../ui/Feedback';
+import { TextField } from '../ui/Field';
+import { errorMessage } from '../lib/format';
 import { savedUser } from '../utils/session';
 import { trpc } from '../utils/trpc';
 import './app.css';
@@ -62,7 +64,25 @@ export function Workspace({ user, route, onLogout }: { user: SessionUser; route:
     );
   }
 
-  const projectId = me.activeProjectId || me.projects?.[0]?.id || projectsQuery.data?.[0]?.id || 'proj_demo_01';
+  const isDemo = !!getDemoRole();
+  const realProjectId = me.activeProjectId || me.projects?.[0]?.id || projectsQuery.data?.[0]?.id;
+  // A real workspace without a project cannot hold targets, plans or runs, and
+  // borrowing the demo project's id only produced "Not authorized" later.
+  if (!realProjectId && !isDemo) {
+    if (projectsQuery.isLoading) return <AppLoading />;
+    return (
+      <FirstProject
+        organizationId={selectedOrgId || me.activeOrganizationId || ''}
+        canCreate={me.permissions?.createProject !== false}
+        onCreated={() => {
+          void meQuery.refetch();
+          void projectsQuery.refetch();
+        }}
+        onLogout={onLogout}
+      />
+    );
+  }
+  const projectId = realProjectId || 'proj_demo_01';
   const project = projectsQuery.data?.find(item => item.id === projectId) ?? me.projects?.find(item => item.id === projectId);
   const orgId = selectedOrgId || me.activeOrganizationId || null;
   const organizations = (me.organizations ?? []).map(org => ({ id: org.id, name: org.name }));
@@ -97,7 +117,7 @@ export function Workspace({ user, route, onLogout }: { user: SessionUser; route:
         userEmail: me.user?.email || user.email,
         displayName: me.user?.displayName ?? null,
         isPlatformAdmin: me.user?.role === 'admin',
-        isDemo: !!getDemoRole(),
+        isDemo,
         organizations,
         switchOrg,
         logout: onLogout,
@@ -113,5 +133,70 @@ export function Workspace({ user, route, onLogout }: { user: SessionUser; route:
         <React.Suspense fallback={<LoadingBlock label="Loading page" />}>{page}</React.Suspense>
       </Shell>
     </WorkspaceProvider>
+  );
+}
+
+function FirstProject({
+  organizationId,
+  canCreate,
+  onCreated,
+  onLogout,
+}: {
+  organizationId: string;
+  canCreate: boolean;
+  onCreated: () => void;
+  onLogout: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const create = trpc.projects.create.useMutation();
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (trimmed.length < 2) {
+      setError('Use at least 2 characters.');
+      return;
+    }
+    setError('');
+    try {
+      await create.mutateAsync({ organizationId, name: trimmed, environment: 'staging' });
+      onCreated();
+    } catch (err) {
+      setError(errorMessage(err, 'The project was not created. Try again.'));
+    }
+  };
+
+  return (
+    <main className="session-error theme-rig">
+      <div className="session-error__panel">
+        <h1>Create your first project</h1>
+        {canCreate ? (
+          <>
+            <p>A project groups the APIs you test, their plans and their reports. Name it after the API or service you will test first.</p>
+            <form className="form-stack" onSubmit={event => void submit(event)} noValidate>
+              <TextField label="Project name" value={name} placeholder="Checkout API" error={error || undefined} onChange={event => setName(event.target.value)} />
+              <div className="session-error__actions">
+                <Button type="submit" variant="primary" disabled={create.isPending}>
+                  {create.isPending ? 'Creating…' : 'Create project'}
+                </Button>
+                <Button variant="ghost" onClick={onLogout}>
+                  Sign out
+                </Button>
+              </div>
+            </form>
+          </>
+        ) : (
+          <>
+            <Notice tone="info">You are not part of a project in this workspace yet. Ask a workspace owner or admin to add you to one.</Notice>
+            <div className="session-error__actions">
+              <Button variant="ghost" onClick={onLogout}>
+                Sign out
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </main>
   );
 }

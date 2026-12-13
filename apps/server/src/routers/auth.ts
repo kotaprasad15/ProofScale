@@ -34,6 +34,9 @@ import { authorizeProject } from '../services/resourceAuthorization.js';
 import { googleConfig, redeemHandoff } from '../services/googleAuth.js';
 
 
+/** Name given to a workspace's first project when onboarding leaves it empty. */
+export const DEFAULT_PROJECT_NAME = "My first API";
+
 export const authRouter = router({
   me: protectedProcedure.query(async ({ ctx }) => {
     // 1. Fetch user's organizations
@@ -145,27 +148,25 @@ export const authRouter = router({
         status: "active"
       });
 
-      // 3. Create initial Project if specified
-      let createdProjectId = null;
-      if (input.initialProjectName) {
-        createdProjectId = `proj_${crypto.randomUUID().slice(0, 8)}`;
-        await ctx.db.insert(projects).values({
-          id: createdProjectId,
-          organizationId: orgId,
-          ownerUserId: ctx.user.id,
-          name: input.initialProjectName,
-          environment: "staging",
-          status: "active"
-        });
+      // 3. Create the first project. Every workspace needs one before any
+      // target, plan or run can exist, so an empty name gets a default.
+      const createdProjectId = `proj_${crypto.randomUUID().slice(0, 8)}`;
+      await ctx.db.insert(projects).values({
+        id: createdProjectId,
+        organizationId: orgId,
+        ownerUserId: ctx.user.id,
+        name: input.initialProjectName || DEFAULT_PROJECT_NAME,
+        environment: "staging",
+        status: "active"
+      });
 
-        await ctx.db.insert(projectMembers).values({
-          id: `pmem_${crypto.randomUUID().slice(0, 8)}`,
-          projectId: createdProjectId,
-          userId: ctx.user.id,
-          role: "owner",
-          status: "active"
-        });
-      }
+      await ctx.db.insert(projectMembers).values({
+        id: `pmem_${crypto.randomUUID().slice(0, 8)}`,
+        projectId: createdProjectId,
+        userId: ctx.user.id,
+        role: "owner",
+        status: "active"
+      });
 
       // 4. Update user onboardingStatus and lastWorkspaceId
       await ctx.db
