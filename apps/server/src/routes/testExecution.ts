@@ -27,6 +27,7 @@ import {
 import { drizzleRepositories } from "@proofscale/db";
 import { createContext, Context } from '../context.js';
 import { authorizeProject } from '../services/resourceAuthorization.js';
+import { forwardAsyncErrors } from "../middleware/asyncErrors.js";
 import { UserPermissions, CapabilityName } from '@proofscale/shared';
 
 /**
@@ -170,7 +171,7 @@ async function logRunEvent(runId: string, eventType: string, message: string) {
 // ---------------------------------------------------------------------
 
 export function createTestExecutionRouter(): Router {
-  const router = Router();
+  const router = forwardAsyncErrors(Router());
 
   // ---------------------------------------------------------------
   // Test plans
