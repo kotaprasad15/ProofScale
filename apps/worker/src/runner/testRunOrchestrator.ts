@@ -27,6 +27,8 @@ import { computeRunResult } from "@proofscale/shared";
 
 export interface RunOneOptions {
   orgMaxVirtualUsers?: number;
+  /** Lease owner id of the worker executing this run. */
+  workerId?: string;
 }
 
 /** Runs a single run end-to-end: running → completed/cancelled/failed. */
@@ -43,7 +45,7 @@ export async function runOne(
     });
   }
 
-  const workerId = `worker_${process.pid.toString(36)}`;
+  const workerId = options.workerId || `worker_${process.pid.toString(36)}`;
   const cancellation = new CancellationSignal();
   activeCancellations.set(run.id, cancellation);
 
