@@ -1,5 +1,5 @@
 import { db, testRuns, runEvents, testPlans, targets } from "@proofscale/db";
-import { eq, and, lt, or } from "drizzle-orm";
+import { eq, and, lt, or, isNull, inArray } from "drizzle-orm";
 import crypto from "node:crypto";
 
 export interface ClaimedJob {
@@ -25,9 +25,11 @@ export class QueueManager {
       .select()
       .from(testRuns)
       .where(
+        // Only legacy k6 runs: server_side runs are consumed by
+        // serverSideRunService and must never be picked up here.
         targetRunId
-          ? and(eq(testRuns.id, targetRunId), eq(testRuns.status, "queued"))
-          : eq(testRuns.status, "queued")
+          ? and(eq(testRuns.id, targetRunId), eq(testRuns.status, "queued"), eq(testRuns.runKind, "k6"))
+          : and(eq(testRuns.status, "queued"), eq(testRuns.runKind, "k6"))
       )
       .limit(1);
 
@@ -96,62 +98,101 @@ export class QueueManager {
   }
 
   /**
-   * Scans for abandoned or expired leases and reclaims or fails them.
+   * Clears the lease once a run has reached a terminal state.
    */
-  static async reclaimExpiredLeases(maxAttempts = 3): Promise<number> {
+  static async releaseLease(runId: string, workerId: string): Promise<void> {
+    await db
+      .update(testRuns)
+      .set({ leaseOwner: null, leaseExpiresAt: null })
+      .where(and(eq(testRuns.id, runId), eq(testRuns.leaseOwner, workerId)));
+  }
+
+  /**
+   * Scans for abandoned or expired leases and reclaims or fails them.
+   *
+   * A run is abandoned when it is starting/running/cancelling and either
+   *   - its lease expired (the owning worker stopped renewing it), or
+   *   - it has no lease at all and has not been touched for
+   *     `unleasedStaleSeconds` (runs claimed before leases existed).
+   *
+   * What happens next:
+   *   - cancelling            -> cancelled (the user already asked to stop it)
+   *   - server_side, running  -> failed (it already sent traffic to the target,
+   *                              so silently re-running it would double the load)
+   *   - otherwise             -> queued again, or failed after maxAttempts
+   *
+   * Every update is conditional on the row still being abandoned, so several
+   * workers (or both loops in one worker) can call this concurrently.
+   */
+  static async reclaimExpiredLeases(maxAttempts = 3, unleasedStaleSeconds = 300): Promise<number> {
     const now = new Date();
+    const staleBefore = new Date(now.getTime() - unleasedStaleSeconds * 1000);
+    const activeStatuses = ["starting", "running", "cancelling"] as const;
+
+    const abandoned = or(
+      lt(testRuns.leaseExpiresAt, now),
+      and(isNull(testRuns.leaseExpiresAt), lt(testRuns.updatedAt, staleBefore))
+    );
 
     const expiredJobs = await db
       .select()
       .from(testRuns)
-      .where(
-        and(
-          or(eq(testRuns.status, "starting"), eq(testRuns.status, "running")),
-          lt(testRuns.leaseExpiresAt, now)
-        )
-      );
+      .where(and(inArray(testRuns.status, activeStatuses as any), abandoned));
 
     let reclaimedCount = 0;
 
     for (const job of expiredJobs) {
-      if (job.attemptCount >= maxAttempts) {
-        // Exceeded retries -> mark failed
-        await db
-          .update(testRuns)
-          .set({
-            status: "failed",
-            errorMessage: `Worker lease expired after ${job.attemptCount} attempts. Job failed.`,
-            finishedAt: now,
-            updatedAt: now
-          })
-          .where(eq(testRuns.id, job.id));
+      const stillAbandoned = and(eq(testRuns.id, job.id), eq(testRuns.status, job.status), abandoned);
+      const clearLease = { workerId: null, leaseOwner: null, leaseExpiresAt: null, updatedAt: now };
 
-        await db.insert(runEvents).values({
-          id: `evt_${crypto.randomUUID().slice(0, 8)}`,
-          runId: job.id,
-          eventType: "failed",
+      let outcome: { status: "queued" | "failed" | "cancelled"; message: string; errorMessage?: string };
+      if (job.status === "cancelling") {
+        outcome = {
+          status: "cancelled",
+          message: "Worker stopped while cancelling. Marked as cancelled."
+        };
+      } else if (job.runKind === "server_side" && job.status === "running") {
+        outcome = {
+          status: "failed",
+          errorMessage: "The worker running this test stopped responding before it finished. Start the run again to retest.",
+          message: "Worker lease expired while the run was sending traffic. Marked as failed instead of retrying."
+        };
+      } else if (job.attemptCount >= maxAttempts) {
+        outcome = {
+          status: "failed",
+          errorMessage: `Worker lease expired after ${job.attemptCount} attempts. Job failed.`,
           message: `Worker lease expired. Reached maximum attempt count (${maxAttempts}). Marked as failed.`
-        });
+        };
       } else {
-        // Return to queued status for retry
-        await db
-          .update(testRuns)
-          .set({
-            status: "queued",
-            workerId: null,
-            leaseOwner: null,
-            leaseExpiresAt: null,
-            updatedAt: now
-          })
-          .where(eq(testRuns.id, job.id));
-
-        await db.insert(runEvents).values({
-          id: `evt_${crypto.randomUUID().slice(0, 8)}`,
-          runId: job.id,
-          eventType: "queued",
+        outcome = {
+          status: "queued",
           message: `Worker lease expired. Re-queued job for attempt #${job.attemptCount + 1}.`
-        });
+        };
       }
+
+      const set: Record<string, unknown> = { ...clearLease, status: outcome.status };
+      if (outcome.status === "queued") {
+        set.startedAt = null;
+        set.progressJson = null;
+      } else {
+        set.finishedAt = now;
+        if (outcome.errorMessage) set.errorMessage = outcome.errorMessage;
+        if (outcome.status === "cancelled" && !job.cancelReason) set.cancelReason = "Cancelled by user";
+      }
+
+      const updated = await db
+        .update(testRuns)
+        .set(set as any)
+        .where(stillAbandoned)
+        .returning({ id: testRuns.id });
+      if (updated.length === 0) continue; // another reclaimer or the worker got there first
+
+      await db.insert(runEvents).values({
+        id: `evt_${crypto.randomUUID().slice(0, 8)}`,
+        runId: job.id,
+        eventType: outcome.status,
+        message: outcome.message
+      });
       reclaimedCount++;
     }
 
