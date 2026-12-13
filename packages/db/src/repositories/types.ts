@@ -4,6 +4,7 @@ import {
   TestRunStatus,
   RunProgress,
   TestRunResult,
+  RunScoring,
   PlanEnvironment
 } from "@proofscale/shared";
 
@@ -60,6 +61,8 @@ export interface UpdateTestRunData {
   finishedAt?: Date;
   progress?: RunProgress;
   result?: TestRunResult;
+  /** Readiness score, metrics summary and findings for a completed run. */
+  scoring?: RunScoring;
   cancelReason?: string;
   failureReason?: string;
   workerId?: string;

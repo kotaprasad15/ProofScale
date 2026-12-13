@@ -9,6 +9,7 @@ import {
   TestRunResult,
   TestRunStatus
 } from "@proofscale/shared";
+import crypto from "node:crypto";
 import type {
   Repositories,
   TestPlanRepository,
@@ -27,6 +28,7 @@ const testPlans = (isPostgres ? pgSchema.testPlans : sqliteSchema.testPlans) as 
 const testRuns = (isPostgres ? pgSchema.testRuns : sqliteSchema.testRuns) as typeof sqliteSchema.testRuns;
 const projects = (isPostgres ? pgSchema.projects : sqliteSchema.projects) as typeof sqliteSchema.projects;
 const targets = (isPostgres ? pgSchema.targets : sqliteSchema.targets) as typeof sqliteSchema.targets;
+const findings = (isPostgres ? pgSchema.findings : sqliteSchema.findings) as typeof sqliteSchema.findings;
 
 /**
  * Drizzle-backed repository adapter (SQLite in development, Postgres in
@@ -209,8 +211,38 @@ class DrizzleTestRunRepository implements TestRunRepository {
     if (update.failureReason !== undefined) updateData.errorMessage = update.failureReason;
     if (update.workerId !== undefined) updateData.workerId = update.workerId;
     if (update.envelope !== undefined) updateData.envelopeJson = JSON.stringify(update.envelope);
+    if (update.scoring !== undefined) {
+      const { summaryMetrics, scoreBreakdown } = update.scoring;
+      updateData.summaryMetricsJson = JSON.stringify(summaryMetrics);
+      updateData.score = scoreBreakdown.overallScore;
+      updateData.confidence = scoreBreakdown.confidence;
+      updateData.readinessLabel = scoreBreakdown.label;
+      updateData.scoreBreakdownJson = JSON.stringify(scoreBreakdown);
+    }
 
     await db.update(testRuns).set(updateData).where(eq(testRuns.id, id));
+
+    if (update.scoring !== undefined) {
+      // Replace rather than append so re-scoring a run never duplicates
+      // findings. Findings are extra detail: failing to save them must not
+      // undo the run's completed status and score saved above.
+      try {
+        await db.delete(findings).where(eq(findings.runId, id));
+        for (const f of update.scoring.findings) {
+          await db.insert(findings).values({
+            id: `fnd_${crypto.randomUUID().slice(0, 8)}`,
+            runId: id,
+            severity: f.severity,
+            category: f.category,
+            title: f.title,
+            evidence: f.evidence,
+            recommendation: f.recommendation
+          });
+        }
+      } catch (err: any) {
+        console.error(`Saving findings for run '${id}' failed:`, err?.message);
+      }
+    }
     return (await this.getById(id))!;
   }
 
