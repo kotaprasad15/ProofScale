@@ -23,9 +23,10 @@ import { PresenceService } from "./services/presence/PresenceService.js";
 import { createTestExecutionRouter } from "./routes/testExecution.js";
 import { resolveSession } from './services/sessionService.js';
 import { createGoogleAuthRouter } from "./services/googleAuth.js";
+import { forwardAsyncErrors, jsonErrorHandler } from "./middleware/asyncErrors.js";
 
 export function createApp() {
-  const app = express();
+  const app = forwardAsyncErrors(express());
   const proxyHops = Number(process.env.TRUST_PROXY_HOPS || '0');
   if (!Number.isInteger(proxyHops) || proxyHops < 0 || proxyHops > 5) throw new Error('TRUST_PROXY_HOPS must be an integer from 0 to 5.');
   if (proxyHops) app.set('trust proxy', proxyHops);
@@ -252,6 +253,8 @@ export function createApp() {
     }
     next(err);
   });
+
+  app.use(jsonErrorHandler);
 
   return app;
 }

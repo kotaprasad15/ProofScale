@@ -1,5 +1,6 @@
-import { db } from "../client.js";
-import { testPlans, testRuns, projects } from "../schema/index.js";
+import { db, isPostgres } from "../client.js";
+import * as sqliteSchema from "../schema/index.js";
+import * as pgSchema from "../schemaPg/index.js";
 import { eq, desc } from "drizzle-orm";
 import {
   TestPlan,
@@ -17,6 +18,15 @@ import type {
   CreateTestRunData,
   UpdateTestRunData
 } from "./types.js";
+
+
+// The Postgres tables in production, the SQLite tables locally and in tests.
+// Their column names differ (plan_id vs planId), so using the SQLite
+// definitions against Postgres failed with "column ... does not exist".
+const testPlans = (isPostgres ? pgSchema.testPlans : sqliteSchema.testPlans) as typeof sqliteSchema.testPlans;
+const testRuns = (isPostgres ? pgSchema.testRuns : sqliteSchema.testRuns) as typeof sqliteSchema.testRuns;
+const projects = (isPostgres ? pgSchema.projects : sqliteSchema.projects) as typeof sqliteSchema.projects;
+const targets = (isPostgres ? pgSchema.targets : sqliteSchema.targets) as typeof sqliteSchema.targets;
 
 /**
  * Drizzle-backed repository adapter (SQLite in development, Postgres in
@@ -237,7 +247,6 @@ async function resolveTargetId(
   targetBaseUrl: string,
   environment: string
 ): Promise<string> {
-  const { targets } = await import("../schema/index.js");
   const allowedHost = (() => {
     try {
       return new URL(targetBaseUrl).host;
