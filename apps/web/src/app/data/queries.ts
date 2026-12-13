@@ -3,8 +3,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { testExecApi } from '../../utils/api';
 import { trpc } from '../../utils/trpc';
+import { useRunStreamConnected } from './runStream';
 
-export const ACTIVE_STATES = ['queued', 'starting', 'running', 'cancelling'];
+import { ACTIVE_STATES } from './runUpdates';
+
+export { ACTIVE_STATES };
 
 /** Scored runs (from the readiness database) for the active project, newest first. */
 export function useScoredRuns(projectId: string) {
@@ -19,12 +22,18 @@ export function useTargets(projectId: string) {
 
 export type Target = NonNullable<ReturnType<typeof useTargets>['data']>[number];
 
-/** Server-side execution runs with live progress. Polls quickly while anything is active. */
+/**
+ * Server-side execution runs with live progress. While the live stream is
+ * open, updates arrive through it and this only re-reads occasionally as a
+ * safety net; without it, polls quickly while anything is active.
+ */
 export function useExecRuns(projectId: string) {
+  const live = useRunStreamConnected(projectId);
   const query = useQuery({
     queryKey: ['exec-runs', projectId],
     queryFn: async () => (await testExecApi.listRuns(projectId)).runs ?? [],
     refetchInterval: data => {
+      if (live) return 30_000;
       const runs = (data.state.data as TestRun[] | undefined) ?? [];
       return runs.some(run => ACTIVE_STATES.includes(run.status)) ? 1500 : 8000;
     },

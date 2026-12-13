@@ -11,15 +11,15 @@ import { trpc } from '../../utils/trpc';
 import { ProductionDialog } from '../components/ProductionDialog';
 import { RunPlate } from '../components/RunPlate';
 import { useCan, useWorkspace } from '../context';
-import { telemetryFromResult, usePlans, useProjectRuns, useRefreshExec, type TelemetryPoint } from '../data';
+import { telemetryFromResult, usePlans, useProjectRuns, useRefreshExec, useRunStreamConnected, type TelemetryPoint } from '../data';
 
 type Series = Record<string, { points: TelemetryPoint[]; last: RunProgress }>;
 
 /**
  * The worker reports cumulative counters while a run is live. Each new snapshot
  * becomes one point: the current request rate, and the error share of the
- * requests sent since the previous snapshot. Latency percentiles need every
- * sample, so p95 is drawn once the run finishes.
+ * requests sent since the previous snapshot, and p95 latency over the most
+ * recent responses. The finished run redraws from every recorded request.
  */
 function useLiveSeries(runs: TestRun[]) {
   const [series, setSeries] = useState<Series>({});
@@ -36,7 +36,7 @@ function useLiveSeries(runs: TestRun[]) {
         const point: TelemetryPoint = {
           t: progress.elapsedSeconds,
           rps: progress.currentRps,
-          p95: null,
+          p95: progress.p95LatencyMs ?? null,
           errorPct: sent > 0 ? (failed / sent) * 100 : 0,
         };
         if (next === current) next = { ...current };
@@ -162,6 +162,8 @@ function RunFocus({ run, series, score }: { run: TestRun; series?: TelemetryPoin
   const total = run.result?.totalRequests ?? progress?.totalRequests;
   const failed = run.result?.failedRequests ?? progress?.failedRequests;
   const rate = run.result?.requestsPerSecond ?? progress?.currentRps;
+  const p95 = run.result?.p95LatencyMs ?? progress?.p95LatencyMs;
+  const streaming = useRunStreamConnected(run.projectId);
 
   const stop = async () => {
     setStopping(true);
@@ -239,10 +241,10 @@ function RunFocus({ run, series, score }: { run: TestRun; series?: TelemetryPoin
           <dt>Error rate</dt>
           <dd>{fmtPct(errorRateOf(run))}</dd>
         </div>
-        {run.result && (
+        {isNum(p95) && (
           <div className="figure">
-            <dt>p95 latency</dt>
-            <dd>{fmtMs(run.result.p95LatencyMs)}</dd>
+            <dt>{active ? 'Recent p95 latency' : 'p95 latency'}</dt>
+            <dd>{fmtMs(p95)}</dd>
           </div>
         )}
         {score && isNum(score.score) && (
@@ -263,7 +265,9 @@ function RunFocus({ run, series, score }: { run: TestRun; series?: TelemetryPoin
         live={active}
         caption={
           active
-            ? 'Updates every 1.5 seconds while the run is live.'
+            ? streaming
+              ? 'Live: the worker reports twice a second and each update appears as it lands.'
+              : 'Reconnecting to the live feed; checking every 1.5 seconds meanwhile.'
             : run.result
               ? `Bucketed from ${fmtInt(run.result.samples?.length ?? run.result.totalRequests)} recorded requests.`
               : undefined
@@ -313,7 +317,7 @@ export function Runs({ params }: { params: Record<string, string> }) {
       <header className="page-head">
         <div>
           <h1>Runs</h1>
-          <p>Every test the worker has run for {projectName}. A live run updates every 1.5 seconds.</p>
+          <p>Every test the worker has run for {projectName}. A live run updates as it happens.</p>
         </div>
         {can('editTestPlans') && (
           <div className="page-head__actions">

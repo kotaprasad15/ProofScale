@@ -10,6 +10,7 @@ import { trpc } from '../utils/trpc';
 import { useCan, useWorkspace } from './context';
 import { CommandPalette } from './shell/CommandPalette';
 import { NotificationsPanel } from './shell/NotificationsPanel';
+import { LiveRunUpdates } from './shell/LiveRunUpdates';
 import { RunIndicator } from './shell/RunIndicator';
 
 type AppRoute = Extract<Route, { kind: 'app' }>;
@@ -237,6 +238,7 @@ export function Shell({
             <kbd aria-hidden="true">⌘K</kbd>
           </button>
           <div className="topbar__tools">
+            <LiveRunUpdates />
             <RunIndicator />
             <IconButton label="Search" className="topbar__search-icon" onClick={() => setPaletteOpen(true)}>
               <Search size={19} />

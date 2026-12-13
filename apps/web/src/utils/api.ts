@@ -75,6 +75,22 @@ export const testExecApi = {
     return handle<{ plan: TestPlan }>(res);
   },
 
+  /**
+   * Deletes a plan for good. Resolves to { needsConfirmation } instead of
+   * deleting when the plan has runs and withRuns was not set.
+   */
+  async deletePlan(planId: string, withRuns = false): Promise<{ deleted: true; runsDeleted: number } | { deleted: false; runCount: number; activeRuns: number; message: string }> {
+    const res = await authenticatedFetch(`${base}/api/test-plans/${encodeURIComponent(planId)}${withRuns ? "?withRuns=true" : ""}`, {
+      method: "DELETE",
+      headers: authHeaders()
+    });
+    if (res.status === 409) {
+      const body = await res.json().catch(() => ({}));
+      return { deleted: false, runCount: Number(body.runCount) || 0, activeRuns: Number(body.activeRuns) || 0, message: String(body.error || "This plan has runs.") };
+    }
+    return handle<{ deleted: true; runsDeleted: number }>(res);
+  },
+
   // ---- Test runs ----
   async startRun(testPlanId: string, confirmProduction = false) {
     const res = await authenticatedFetch(`${base}/api/test-runs`, {

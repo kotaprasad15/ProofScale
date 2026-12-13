@@ -1,5 +1,5 @@
 import type { TestPlan } from '@proofscale/shared';
-import { Archive, Play } from 'lucide-react';
+import { Archive, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { errorMessage, fmtRelative, fmtSeconds, hostOf } from '../../lib/format';
 import { Link, useRouter } from '../../lib/router';
@@ -23,6 +23,8 @@ function PlansTable({ saved }: { saved?: string }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [archiving, setArchiving] = useState<TestPlan | null>(null);
+  // runCount is set once the server says the plan has runs that would go with it.
+  const [deleting, setDeleting] = useState<{ plan: TestPlan; runCount?: number } | null>(null);
   const [production, setProduction] = useState<TestPlan | null>(null);
   const plans = [...(plansQuery.data ?? [])].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const savedPlan = saved ? plans.find(plan => plan.id === saved) : undefined;
@@ -37,6 +39,34 @@ function PlansTable({ saved }: { saved?: string }) {
       if (success) setNotice({ tone: 'ok', text: success });
     } catch (err) {
       setNotice({ tone: 'bad', text: errorMessage(err, 'That did not work. Try again.') });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const remove = async (plan: TestPlan, withRuns: boolean) => {
+    setBusyId(plan.id);
+    setNotice(null);
+    try {
+      const result = await testExecApi.deletePlan(plan.id, withRuns);
+      if (result.deleted) {
+        setDeleting(null);
+        refresh();
+        setNotice({
+          tone: 'ok',
+          text: result.runsDeleted
+            ? `“${plan.name}” and ${result.runsDeleted} run${result.runsDeleted === 1 ? '' : 's'} were deleted.`
+            : `“${plan.name}” was deleted.`,
+        });
+      } else if (result.activeRuns > 0) {
+        setDeleting(null);
+        setNotice({ tone: 'bad', text: result.message });
+      } else {
+        setDeleting({ plan, runCount: result.runCount });
+      }
+    } catch (err) {
+      setDeleting(null);
+      setNotice({ tone: 'bad', text: errorMessage(err, 'The plan was not deleted. Try again.') });
     } finally {
       setBusyId(null);
     }
@@ -183,9 +213,14 @@ function PlansTable({ saved }: { saved?: string }) {
                           )
                         )}
                         {can('editTestPlans') && (
-                          <IconButton label={`Archive ${plan.name}`} disabled={busy || isDemo} onClick={() => setArchiving(plan)}>
-                            <Archive size={16} />
-                          </IconButton>
+                          <>
+                            <IconButton label={`Archive ${plan.name}`} disabled={busy || isDemo} onClick={() => setArchiving(plan)}>
+                              <Archive size={16} />
+                            </IconButton>
+                            <IconButton label={`Delete ${plan.name}`} disabled={busy || isDemo} onClick={() => setDeleting({ plan })}>
+                              <Trash2 size={16} />
+                            </IconButton>
+                          </>
                         )}
                       </span>
                     </td>
@@ -219,6 +254,43 @@ function PlansTable({ saved }: { saved?: string }) {
               }}
             >
               Archive plan
+            </Button>
+          </>
+        }
+      />
+      <Dialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        role="alertdialog"
+        title={deleting?.runCount ? `Also delete ${deleting.runCount} run${deleting.runCount === 1 ? '' : 's'}?` : 'Delete this plan?'}
+        description={
+          !deleting
+            ? undefined
+            : deleting.runCount
+              ? `“${deleting.plan.name}” has ${deleting.runCount} run${deleting.runCount === 1 ? '' : 's'}. Deleting the plan deletes ${deleting.runCount === 1 ? 'that run and its report' : 'those runs and their reports'} too, and it cannot be undone. Archive the plan instead to keep them.`
+              : `“${deleting.plan.name}” is removed for good. This cannot be undone.`
+        }
+        actions={
+          <>
+            {deleting?.runCount ? (
+              <Button
+                variant="ghost"
+                disabled={!!busyId}
+                onClick={() => {
+                  const plan = deleting.plan;
+                  setDeleting(null);
+                  void act(plan, () => testExecApi.updatePlan(plan.id, { archive: true }), `“${plan.name}” was archived. Its reports stay.`);
+                }}
+              >
+                Archive instead
+              </Button>
+            ) : (
+              <Button variant="ghost" onClick={() => setDeleting(null)}>
+                Keep plan
+              </Button>
+            )}
+            <Button variant="danger" disabled={!!busyId} onClick={() => deleting && void remove(deleting.plan, !!deleting.runCount)}>
+              {busyId ? 'Deleting…' : deleting?.runCount ? `Delete plan and ${deleting.runCount} run${deleting.runCount === 1 ? '' : 's'}` : 'Delete plan'}
             </Button>
           </>
         }

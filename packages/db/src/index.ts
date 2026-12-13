@@ -8,6 +8,7 @@ export { runPgMigrations } from "./migratePg.js";
 
 export * from "./client.js";
 export * from "./repositories/index.js";
+export * from "./runUpdates.js";
 
 // Export tables dynamically based on dialect
 export const users = (isPostgres ? pgSchema.users : sqliteSchema.users) as typeof sqliteSchema.users;

@@ -42,6 +42,10 @@ export interface TestPlanRepository {
   listByProject(projectId: string): Promise<TestPlan[]>;
   create(data: CreateTestPlanData): Promise<TestPlan>;
   update(id: string, update: UpdateTestPlanData): Promise<TestPlan>;
+  /** Number of runs started from this plan, and how many are still active. */
+  countRuns(id: string): Promise<{ total: number; active: number }>;
+  /** Permanently removes the plan and every run started from it (with their reports). */
+  delete(id: string): Promise<void>;
 }
 
 export interface CreateTestRunData {

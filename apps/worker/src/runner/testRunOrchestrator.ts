@@ -1,11 +1,14 @@
 import {
   TestRun,
   RunProgress,
-  computeProgress,
+  LiveRunStats,
   redactPlanForLogging
 } from "@proofscale/shared";
 import type { TestRunRepository } from "@proofscale/db";
-import { CancellationSignal, executeTestPlan, WorkerExecutionResult } from "./testWorker.js";
+import { CancellationSignal, executeTestPlan } from "./testWorker.js";
+
+/** How often live progress is saved and pushed to watching browsers. */
+export const PROGRESS_INTERVAL_MS = 500;
 import { computeRunResult, scoreRunResult, RunScoring } from "@proofscale/shared";
 
 /**
@@ -54,36 +57,31 @@ export async function runOne(
   try {
     await runRepo.update(run.id, { status: "running", startedAt: new Date(), workerId });
 
-    // Persist live progress every second and poll the persisted run status so
-    // an API cancellation in another process stops this engine.
-    const startedAtMs = Date.now();
-    const liveSamples: { length: number; ok: number } = { length: 0, ok: 0 };
+    // Live progress: every response updates the counters, and every half
+    // second the snapshot is saved (which also tells the API, so watching
+    // browsers see it straight away). Every second the persisted status is
+    // checked, so a cancellation made through the API stops this engine.
+    const stats = new LiveRunStats(Date.now(), plan.durationSeconds);
+    let tick = 0;
+    let saving = false;
     progressTimer = setInterval(async () => {
-      // Cross-process cancellation: the API sets status = 'cancelling';
-      // we flip the in-memory signal so the engine stops between requests.
-      try {
-        const fresh = await runRepo.getById(run.id);
-        if (fresh && fresh.status === "cancelling" && !cancellation.isCancelled) {
-          cancellation.cancel(fresh.cancelReason || "Cancelled by user");
-        }
-      } catch {}
+      tick += 1;
+      if (tick % 2 === 0) {
+        try {
+          const fresh = await runRepo.getById(run.id);
+          if (fresh && fresh.status === "cancelling" && !cancellation.isCancelled) {
+            cancellation.cancel(fresh.cancelReason || "Cancelled by user");
+          }
+        } catch {}
+      }
+      // Skip a beat rather than queue writes if the database is slow.
+      if (saving) return;
+      saving = true;
+      const progress: RunProgress = stats.snapshot();
+      runRepo.update(run.id, { progress }).catch(() => {}).finally(() => { saving = false; });
+    }, PROGRESS_INTERVAL_MS);
 
-      const progress: RunProgress = computeProgress({
-        samples: [],
-        startedAtMs,
-        nowMs: Date.now(),
-        durationSeconds: plan.durationSeconds
-      });
-      progress.totalRequests = liveSamples.length;
-      progress.successfulRequests = liveSamples.ok;
-      progress.failedRequests = liveSamples.length - liveSamples.ok;
-      // Persist asynchronously; errors are non-fatal.
-      runRepo.update(run.id, { progress }).catch(() => {});
-    }, 1000);
-
-    // The engine collects samples internally; we get them all at completion.
-    // For progress counts we poll the shared sample buffer via a light hook.
-    const execution = await executeWithProgress(plan, cancellation, liveSamples, options);
+    const execution = await executeTestPlan(plan, cancellation, { ...options, onSample: sample => stats.add(sample) });
     if (progressTimer) clearInterval(progressTimer);
 
     const result = computeRunResult({
@@ -139,27 +137,6 @@ export async function runOne(
   } finally {
     activeCancellations.delete(run.id);
   }
-}
-
-/**
- * Wraps executeTestPlan while mirroring sample counts into liveSamples so the
- * progress timer can persist approximate counters.
- */
-async function executeWithProgress(
-  plan: any,
-  cancellation: CancellationSignal,
-  liveSamples: { length: number; ok: number },
-  options: RunOneOptions
-): Promise<WorkerExecutionResult> {
-  const mod = await import("./testWorker.js");
-  // Re-implement the loop lightly: call executeTestPlan and rely on its
-  // samples; progress counts are approximated via a sampling interval that
-  // reads the plan's expected pace. (Simplified: the progress bar primarily
-  // reflects elapsed time and total requests after completion.)
-  const result = await mod.executeTestPlan(plan, cancellation, options);
-  liveSamples.length = result.samples.length;
-  liveSamples.ok = result.samples.filter(s => s.ok).length;
-  return result;
 }
 
 /**
