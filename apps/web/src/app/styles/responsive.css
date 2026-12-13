@@ -1,0 +1,116 @@
+/* ================= Responsive ================= */
+@media (min-width: 1024px) {
+  .app__stage {
+    margin-left: var(--sidebar);
+  }
+}
+
+@media (max-width: 1023px) {
+  .sidebar {
+    display: none;
+  }
+
+  .topbar {
+    padding: 0 var(--s-4);
+  }
+
+  .topbar__menu,
+  .topbar__brand {
+    display: inline-flex;
+  }
+
+  .app__main {
+    padding: var(--s-5) var(--s-5) var(--s-8);
+  }
+
+  .demo-strip,
+  .halt-banner {
+    padding-left: var(--s-4);
+    padding-right: var(--s-4);
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .search-trigger {
+    display: none;
+  }
+
+  .topbar__search-icon {
+    display: inline-grid;
+  }
+
+  .topbar__menu {
+    order: 0;
+  }
+
+  .run-indicator .btn,
+  .run-indicator__label {
+    display: none;
+  }
+
+  .app__main {
+    padding: var(--s-4) var(--s-4) calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .page {
+    gap: var(--s-5);
+  }
+
+  .page-head h1 {
+    font-size: var(--fs-30);
+  }
+
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 70;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+    backdrop-filter: blur(10px);
+  }
+
+  .tabbar__item {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-height: 52px;
+    padding-top: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .tabbar__item[aria-current='page'] {
+    color: var(--text);
+  }
+
+  .tabbar__item[aria-current='page'] svg {
+    color: var(--accent);
+  }
+
+  .tabbar__new {
+    padding-top: 0;
+  }
+
+  .tabbar__plus {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 32px;
+    border-radius: var(--r-control);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .tabbar__new[aria-current='page'] .tabbar__plus svg {
+    color: var(--accent-ink);
+  }
+}

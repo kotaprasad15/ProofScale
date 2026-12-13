@@ -1,0 +1,27 @@
+/* ================= Shared page helpers ================= */
+.muted {
+  color: var(--muted);
+}
+
+.cell-link {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.cell-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.table tbody tr[aria-current='true'] {
+  background: var(--accent-soft);
+}
+
+.score-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
