@@ -6,7 +6,7 @@ import {
 } from "@proofscale/shared";
 import type { TestRunRepository } from "@proofscale/db";
 import { CancellationSignal, executeTestPlan, WorkerExecutionResult } from "./testWorker.js";
-import { computeRunResult } from "@proofscale/shared";
+import { computeRunResult, scoreRunResult, RunScoring } from "@proofscale/shared";
 
 /**
  * Test-run orchestrator.
@@ -102,10 +102,22 @@ export async function runOne(
       });
     }
 
+    // Score the run with the same engine the k6 path uses, so completed
+    // dashboard runs show up on Overview and Reports. A scoring error must
+    // never turn a finished run into a failed one.
+    let scoring: RunScoring | undefined;
+    // A run that sent no requests has nothing to score, so it stays unscored.
+    try {
+      if (result.totalRequests > 0) scoring = scoreRunResult(result, plan.thresholds);
+    } catch (scoreErr: any) {
+      console.error(`Scoring run '${run.id}' failed:`, scoreErr?.message);
+    }
+
     return await runRepo.update(run.id, {
       status: "completed",
       finishedAt: new Date(execution.finishedAtMs),
-      result
+      result,
+      scoring
     });
   } catch (err: any) {
     if (progressTimer) clearInterval(progressTimer);
